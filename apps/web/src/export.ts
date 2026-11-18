@@ -1,0 +1,214 @@
+import { addDaysISO, buildHeader, dateToX, diffDays, taskDurationDays, todayISO } from '@cinee/core';
+import type { Lang, Project } from '@cinee/core';
+import { barHeight, bodyHeight, buildRows } from './rows';
+import { textOn } from './components/Chart';
+import { log } from './logger';
+
+export interface ExportOpts {
+  pxPerDay: number;
+  rowHeight: number;
+  sidebarWidth: number;
+  lang: Lang;
+  theme: 'light' | 'dark';
+  showRowLines: boolean;
+}
+
+const PALETTES = {
+  light: {
+    bg: '#ffffff', soft: '#fafaf9', weekend: '#f4f4f5', border: '#e8e8e8',
+    grid: '#ececee', rowline: '#f0f0f1', text: '#2b2b2b', softText: '#6b6b6b',
+    faint: '#9a9a9a', today: '#e5484d',
+  },
+  dark: {
+    bg: '#1b1d20', soft: '#22252a', weekend: '#23262b', border: '#33373d',
+    grid: '#2c3036', rowline: '#26292e', text: '#e6e6e6', softText: '#a8a8a8',
+    faint: '#7a7a7a', today: '#ff6b6e',
+  },
+};
+
+const FONT = `-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif`;
+
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function fitText(s: string, maxPx: number, fontPx: number): string {
+  // 粗估：CJK 全宽，其余半宽
+  let w = 0;
+  for (let i = 0; i < s.length; i++) {
+    w += s.charCodeAt(i) > 0xff ? fontPx : fontPx * 0.55;
+    if (w > maxPx) return s.slice(0, Math.max(0, i - 1)) + '…';
+  }
+  return s;
+}
+
+export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; width: number; height: number } {
+  if (!project.tasks.length) throw new Error('no tasks');
+  const minStart = project.tasks.reduce((m, t) => (diffDays(t.start, m) < 0 ? t.start : m), project.tasks[0].start);
+  const maxEnd = project.tasks.reduce((m, t) => (diffDays(t.end, m) > 0 ? t.end : m), project.tasks[0].end);
+  const origin = addDaysISO(minStart, -2);
+  const totalDays = diffDays(maxEnd, origin) + 4;
+  const header = buildHeader(origin, totalDays, o.pxPerDay, o.lang);
+  const rows = buildRows(project, o.rowHeight);
+  const barH = barHeight(o.rowHeight);
+  const headerH = 52;
+  const bodyH = Math.max(bodyHeight(rows), 80);
+  const chartW = totalDays * o.pxPerDay;
+  const W = o.sidebarWidth + chartW;
+  const H = headerH + bodyH;
+  const p = PALETTES[o.theme];
+  const today = todayISO();
+  const todayX = dateToX(today, origin, o.pxPerDay) + o.pxPerDay / 2;
+  const parts: string[] = [];
+
+  parts.push(`<rect width="${W}" height="${H}" fill="${p.bg}"/>`);
+
+  // 图表区（平移 sidebarWidth）
+  const chart: string[] = [];
+  for (const r of rows) {
+    if (r.type === 'group') chart.push(`<rect x="0" y="${r.y}" width="${chartW}" height="${r.h}" fill="${p.soft}"/>`);
+  }
+  for (const w of header.weekends) {
+    chart.push(`<rect x="${w.x}" y="0" width="${w.width}" height="${bodyH}" fill="${p.weekend}"/>`);
+  }
+  for (const s of header.minor) {
+    chart.push(`<line x1="${s.x}" y1="0" x2="${s.x}" y2="${bodyH}" stroke="${p.grid}"/>`);
+  }
+  if (o.showRowLines) {
+    for (const r of rows) {
+      chart.push(`<line x1="0" y1="${r.y + r.h}" x2="${chartW}" y2="${r.y + r.h}" stroke="${p.rowline}"/>`);
+    }
+  }
+  if (todayX >= 0 && todayX <= chartW) {
+    chart.push(`<line x1="${todayX}" y1="0" x2="${todayX}" y2="${bodyH}" stroke="${p.today}" stroke-width="1.5"/>`);
+  }
+  for (const r of rows) {
+    if (r.type !== 'task') continue;
+    const t = r.task;
+    const x = dateToX(t.start, origin, o.pxPerDay);
+    const w = taskDurationDays(t) * o.pxPerDay;
+    const y = r.y + (r.h - barH) / 2;
+    const rx = (t.radius * barH) / 2;
+    const stroke = t.borderWidth > 0 ? ` stroke="${t.borderColor}" stroke-width="${t.borderWidth}"` : '';
+    chart.push(`<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${t.color}"${stroke}/>`);
+    const inside = w >= 90;
+    const label = fitText(t.name, inside ? w - 20 : 200, 12);
+    chart.push(
+      `<text x="${inside ? x + 10 : x + w + 8}" y="${y + barH / 2}" dominant-baseline="central" font-size="12" fill="${inside ? textOn(t.color) : p.softText}">${esc(label)}</text>`,
+    );
+  }
+  parts.push(`<g transform="translate(${o.sidebarWidth},${headerH})">${chart.join('')}</g>`);
+
+  // 表头
+  const head: string[] = [];
+  head.push(`<rect x="0" y="0" width="${chartW}" height="${headerH}" fill="${p.bg}"/>`);
+  for (const s of header.major) {
+    head.push(`<line x1="${s.x}" y1="0" x2="${s.x}" y2="22" stroke="${p.grid}"/>`);
+    head.push(`<text x="${s.x + 6}" y="11" dominant-baseline="central" font-size="11" font-weight="600" fill="${p.text}">${esc(s.label)}</text>`);
+  }
+  head.push(`<line x1="0" y1="22" x2="${chartW}" y2="22" stroke="${p.rowline}"/>`);
+  for (const s of header.minor) {
+    const isToday = header.tier === 'day' && s.start === today;
+    const color = isToday ? p.today : p.softText;
+    head.push(`<line x1="${s.x}" y1="22" x2="${s.x}" y2="${headerH}" stroke="${p.grid}"/>`);
+    if (header.tier === 'day') {
+      head.push(`<text x="${s.x + s.width / 2}" y="33" text-anchor="middle" font-size="12" font-weight="600" fill="${color}">${esc(s.label)}</text>`);
+      if (s.sub) head.push(`<text x="${s.x + s.width / 2}" y="45" text-anchor="middle" font-size="10" fill="${isToday ? p.today : p.faint}">${esc(s.sub)}</text>`);
+    } else {
+      head.push(`<text x="${s.x + 6}" y="37" dominant-baseline="central" font-size="11" fill="${color}">${esc(s.label)}</text>`);
+    }
+  }
+  head.push(`<line x1="0" y1="${headerH}" x2="${chartW}" y2="${headerH}" stroke="${p.border}"/>`);
+  parts.push(`<g transform="translate(${o.sidebarWidth},0)">${head.join('')}</g>`);
+
+  // 左侧任务列
+  const side: string[] = [];
+  side.push(`<rect x="0" y="0" width="${o.sidebarWidth}" height="${H}" fill="${p.bg}"/>`);
+  side.push(`<text x="12" y="${headerH - 10}" font-size="11" letter-spacing="1" fill="${p.faint}">${o.lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</text>`);
+  for (const r of rows) {
+    const cy = headerH + r.y + r.h / 2;
+    if (r.type === 'group') {
+      side.push(`<rect x="0" y="${headerH + r.y}" width="${o.sidebarWidth}" height="${r.h}" fill="${p.soft}"/>`);
+      side.push(`<text x="24" y="${cy}" dominant-baseline="central" font-size="12" font-weight="700" fill="${p.softText}">${esc(fitText(r.group.name, o.sidebarWidth - 60, 12))}</text>`);
+    } else {
+      const dotR = 5;
+      side.push(`<rect x="${12}" y="${cy - dotR}" width="${dotR * 2}" height="${dotR * 2}" rx="${r.task.radius * dotR}" fill="${r.task.color}"/>`);
+      side.push(`<text x="30" y="${cy}" dominant-baseline="central" font-size="13" fill="${p.text}">${esc(fitText(r.task.name, o.sidebarWidth - 42, 13))}</text>`);
+    }
+    if (o.showRowLines) {
+      side.push(`<line x1="0" y1="${headerH + r.y + r.h}" x2="${o.sidebarWidth}" y2="${headerH + r.y + r.h}" stroke="${p.rowline}"/>`);
+    }
+  }
+  side.push(`<line x1="${o.sidebarWidth}" y1="0" x2="${o.sidebarWidth}" y2="${H}" stroke="${p.border}"/>`);
+  side.push(`<line x1="0" y1="${headerH}" x2="${o.sidebarWidth}" y2="${headerH}" stroke="${p.border}"/>`);
+  parts.push(side.join(''));
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">${parts.join('')}</svg>`;
+  return { svg, width: W, height: H };
+}
+
+function download(blob: Blob, filename: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 'image/jpeg', bg: string): Promise<Blob> {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('SVG rasterize failed'));
+      i.src = url;
+    });
+    const scale = Math.min(1, 10000 / w, 10000 / h);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas toBlob failed'))), type, 0.92),
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function exportJSON(project: Project): void {
+  download(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }), `${project.name || 'cinee'}.json`);
+  log('导出 JSON 项目');
+}
+
+export async function exportChart(project: Project, format: 'png' | 'jpg' | 'pdf', o: ExportOpts): Promise<void> {
+  const { svg, width, height } = buildExportSVG(project, o);
+  const base = `${project.name || 'cinee'}-${todayISO()}`;
+  const bg = PALETTES[o.theme].bg;
+  if (format === 'pdf') {
+    const blob = await rasterize(svg, width, height, 'image/png', bg);
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.onerror = () => reject(new Error('read blob failed'));
+      r.readAsDataURL(blob);
+    });
+    const { jsPDF } = await import('jspdf');
+    const pdf = new jsPDF({
+      orientation: width >= height ? ('landscape' as const) : ('portrait' as const),
+      unit: 'px' as const,
+      format: [width, height],
+      hotfixes: ['px_scaling'],
+    });
+    pdf.addImage(dataUrl, 'PNG', 0, 0, width, height);
+    pdf.save(`${base}.pdf`);
+  } else {
+    const blob = await rasterize(svg, width, height, format === 'png' ? 'image/png' : 'image/jpeg', bg);
+    download(blob, `${base}.${format}`);
+  }
+  log(`导出 ${format.toUpperCase()}（${Math.round(width)}×${Math.round(height)}px，${o.pxPerDay}px/天）`);
+}

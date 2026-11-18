@@ -1,29 +1,78 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { TIER_LABEL_ZH, clampPxPerDay, dateToX, tierForPxPerDay, todayISO } from '@cinee/core';
+import { TIER_LABEL, clampPxPerDay, dateToX, tierForPxPerDay, todayISO } from '@cinee/core';
 import type { Project } from '@cinee/core';
 import { useStore } from '../store';
-import { SIDEBAR_W } from '../rows';
+import { resolveTheme, useSettings } from '../settings';
+import { useT } from '../i18n';
+import { exportChart, exportJSON } from '../export';
+import { log } from '../logger';
+import { Icon } from './Icon';
+import Logo from './Logo';
 
-export default function Toolbar({ scrollRef }: { scrollRef: RefObject<HTMLDivElement | null> }) {
+export type ModalKind = 'settings' | 'help' | 'changelog';
+
+interface Props {
+  scrollRef: RefObject<HTMLDivElement | null>;
+  onOpen: (m: ModalKind) => void;
+}
+
+export default function Toolbar({ scrollRef, onOpen }: Props) {
   const projectName = useStore((s) => s.project.name);
   const pxPerDay = useStore((s) => s.pxPerDay);
+  const canUndo = useStore((s) => s.past.length > 0);
+  const canRedo = useStore((s) => s.future.length > 0);
+  const groups = useStore((s) => s.project.groups);
+  const tasks = useStore((s) => s.project.tasks);
+  const selectedIds = useStore((s) => s.selectedIds);
   const setPxPerDay = useStore((s) => s.setPxPerDay);
   const setProjectName = useStore((s) => s.setProjectName);
   const replaceProject = useStore((s) => s.replaceProject);
+  const undo = useStore((s) => s.undo);
+  const redo = useStore((s) => s.redo);
+  const setAutoSort = useStore((s) => s.setAutoSort);
+  const toggleAutoSortForSelection = useStore((s) => s.toggleAutoSortForSelection);
+  const beginBatch = useStore((s) => s.beginBatch);
+  const endBatch = useStore((s) => s.endBatch);
+  const lang = useSettings((s) => s.lang);
+  const t = useT();
+
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const close = (e: PointerEvent) => {
+      if (!exportRef.current?.contains(e.target as Node)) setExportOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [exportOpen]);
+
+  const sortGids = selectedIds.length
+    ? [
+        ...new Set(
+          selectedIds
+            .map((id) => tasks.find((task) => task.id === id)?.groupId)
+            .filter((g): g is string => !!g),
+        ),
+      ]
+    : groups.map((g) => g.id);
+  const sortPressed = sortGids.length > 0 && sortGids.every((gid) => groups.find((g) => g.id === gid)?.autoSort);
 
   const zoomBy = (factor: number) => {
     const next = clampPxPerDay(pxPerDay * factor);
     const el = scrollRef.current;
+    const sw = useSettings.getState().sidebarWidth;
     if (!el) {
       setPxPerDay(next);
       return;
     }
-    const anchorDays = (el.scrollLeft + el.clientWidth / 2 - SIDEBAR_W) / pxPerDay;
+    const anchorDays = (el.scrollLeft + el.clientWidth / 2 - sw) / pxPerDay;
     setPxPerDay(next);
     requestAnimationFrame(() => {
-      el.scrollLeft = anchorDays * next - (el.clientWidth / 2 - SIDEBAR_W);
+      el.scrollLeft = anchorDays * next - (el.clientWidth / 2 - sw);
     });
   };
 
@@ -31,51 +80,109 @@ export default function Toolbar({ scrollRef }: { scrollRef: RefObject<HTMLDivEle
     const el = scrollRef.current;
     if (!el) return;
     const { originISO, pxPerDay: px } = useStore.getState();
-    el.scrollLeft = Math.max(
-      0,
-      dateToX(todayISO(), originISO, px) - (el.clientWidth - SIDEBAR_W) * 0.3,
-    );
+    const sw = useSettings.getState().sidebarWidth;
+    el.scrollLeft = Math.max(0, dateToX(todayISO(), originISO, px) - (el.clientWidth - sw) * 0.3);
   };
 
-  const exportJSON = () => {
+  const doExport = async (format: 'png' | 'jpg' | 'pdf' | 'json') => {
+    setExportOpen(false);
     const { project } = useStore.getState();
-    const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${project.name || 'cinee'}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    const s = useSettings.getState();
+    try {
+      if (format === 'json') {
+        exportJSON(project);
+      } else {
+        await exportChart(project, format, {
+          pxPerDay,
+          rowHeight: s.rowHeight,
+          sidebarWidth: s.sidebarWidth,
+          lang: s.lang,
+          theme: resolveTheme(s.theme),
+          showRowLines: s.showRowLines,
+        });
+      }
+    } catch (err) {
+      log(`导出失败：${String(err)}`, 'error');
+      window.alert(t('exportFailed'));
+    }
   };
 
   const importJSON = async (file: File) => {
     try {
       const p = JSON.parse(await file.text()) as Project;
       if (!Array.isArray(p.groups) || !Array.isArray(p.tasks)) throw new Error('bad shape');
+      p.groups = p.groups.map((g) => ({ ...g, autoSort: g.autoSort ?? false }));
+      p.tasks = p.tasks.map((task) => ({ ...task, borderWidth: task.borderWidth ?? 0, borderColor: task.borderColor ?? '#1c1c1c' }));
       replaceProject(p);
     } catch {
-      window.alert('导入失败：不是有效的 CineeTimeline 项目文件');
+      window.alert(t('importFailed'));
     }
   };
 
   return (
     <header className="toolbar">
       <div className="brand">
-        <span className="logo" />
+        <Logo size={26} />
         <span className="app-name">CineeTimeline</span>
+        <span className="version">v{__APP_VERSION__}</span>
         <input
           className="project-name"
           value={projectName}
           onChange={(e) => setProjectName(e.target.value)}
-          title="项目名称"
+          onFocus={() => beginBatch()}
+          onBlur={() => endBatch(true)}
+          title={t('name')}
         />
       </div>
       <div className="actions">
-        <span className="tier-badge">{TIER_LABEL_ZH[tierForPxPerDay(pxPerDay)]}视图</span>
-        <button onClick={() => zoomBy(1 / 1.4)} title="缩小">−</button>
-        <button onClick={() => zoomBy(1.4)} title="放大">+</button>
-        <button onClick={goToday}>今天</button>
-        <button onClick={exportJSON}>导出</button>
-        <button onClick={() => fileRef.current?.click()}>导入</button>
+        <button className="tbtn" disabled={!canUndo} title={t('undo')} onClick={undo}>
+          <Icon name="undo" />
+        </button>
+        <button className="tbtn" disabled={!canRedo} title={t('redo')} onClick={redo}>
+          <Icon name="redo" />
+        </button>
+        <span className="sep" />
+        <button
+          className={'tbtn toggle' + (sortPressed ? ' pressed' : '')}
+          title={t('autoSortHint')}
+          onClick={(e) => {
+            if (e.detail >= 2) setAutoSort(sortGids, true);
+            else toggleAutoSortForSelection();
+          }}
+        >
+          <Icon name="sort" />
+        </button>
+        <span className="sep" />
+        <button className="tbtn" title={t('zoomOut')} onClick={() => zoomBy(1 / 1.4)}>
+          <Icon name="minus" />
+        </button>
+        <span className="tier-badge">
+          {TIER_LABEL[lang][tierForPxPerDay(pxPerDay)]}
+          {t('viewSuffix')}
+        </span>
+        <button className="tbtn" title={t('zoomIn')} onClick={() => zoomBy(1.4)}>
+          <Icon name="plus" />
+        </button>
+        <button className="tbtn" onClick={goToday}>
+          <Icon name="calendar" /> {t('today')}
+        </button>
+        <span className="sep" />
+        <div className="export-wrap" ref={exportRef}>
+          <button className="tbtn" onClick={() => setExportOpen((v) => !v)}>
+            <Icon name="download" /> {t('export')} ▾
+          </button>
+          {exportOpen && (
+            <div className="menu">
+              <button onClick={() => void doExport('png')}>{t('exportPNG')}</button>
+              <button onClick={() => void doExport('jpg')}>{t('exportJPG')}</button>
+              <button onClick={() => void doExport('pdf')}>{t('exportPDF')}</button>
+              <button onClick={() => void doExport('json')}>{t('exportJSON')}</button>
+            </div>
+          )}
+        </div>
+        <button className="tbtn" title={t('import')} onClick={() => fileRef.current?.click()}>
+          <Icon name="upload" />
+        </button>
         <input
           ref={fileRef}
           type="file"
@@ -87,6 +194,16 @@ export default function Toolbar({ scrollRef }: { scrollRef: RefObject<HTMLDivEle
             e.target.value = '';
           }}
         />
+        <span className="sep" />
+        <button className="tbtn" title={t('help')} onClick={() => onOpen('help')}>
+          <Icon name="help" />
+        </button>
+        <button className="tbtn" title={t('changelog')} onClick={() => onOpen('changelog')}>
+          <Icon name="history" />
+        </button>
+        <button className="tbtn" title={t('settings')} onClick={() => onOpen('settings')}>
+          <Icon name="gear" />
+        </button>
       </div>
     </header>
   );

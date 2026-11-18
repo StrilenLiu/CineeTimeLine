@@ -1,24 +1,70 @@
 import { TASK_COLORS, taskDurationDays } from '@cinee/core';
+import type { Task } from '@cinee/core';
 import { useStore } from '../store';
+import { useT } from '../i18n';
+import { Icon } from './Icon';
 
 export default function Inspector() {
-  const task = useStore((s) => s.project.tasks.find((t) => t.id === s.selectedId));
+  const selectedIds = useStore((s) => s.selectedIds);
+  const allTasks = useStore((s) => s.project.tasks);
   const groups = useStore((s) => s.project.groups);
-  const updateTask = useStore((s) => s.updateTask);
-  const deleteTask = useStore((s) => s.deleteTask);
+  const updateTasks = useStore((s) => s.updateTasks);
+  const deleteTasks = useStore((s) => s.deleteTasks);
+  const beginBatch = useStore((s) => s.beginBatch);
+  const endBatch = useStore((s) => s.endBatch);
+  const t = useT();
 
-  if (!task) return null;
+  const selected = allTasks.filter((task) => selectedIds.includes(task.id));
+  if (!selected.length) return null;
+
+  const first = selected[0];
+  const ids = selected.map((task) => task.id);
+  const multi = selected.length > 1;
+  const isMixed = (get: (task: Task) => unknown) => selected.some((task) => get(task) !== get(first));
+  const anyMixed =
+    isMixed((x) => x.name) ||
+    isMixed((x) => x.groupId) ||
+    isMixed((x) => x.start) ||
+    isMixed((x) => x.end) ||
+    isMixed((x) => x.color) ||
+    isMixed((x) => x.radius) ||
+    isMixed((x) => x.borderWidth) ||
+    isMixed((x) => x.borderColor);
+
+  const patch = (p: Partial<Task>) => updateTasks(ids, p);
+  const batch = {
+    onFocus: () => beginBatch(),
+    onBlur: () => endBatch(true),
+    onPointerDown: () => beginBatch(),
+    onPointerUp: () => endBatch(true),
+  };
+  const m = (flag: boolean) => (flag ? ' mixed' : '');
+  const radiusPct = Math.round(first.radius * 100);
+  const sameDuration = !isMixed(taskDurationDays);
 
   return (
     <aside className="inspector">
-      <h3>任务</h3>
+      <h3>
+        {t('task')}
+        {multi && <span className="sel-count">{t('selectedN', selected.length)}</span>}
+      </h3>
+      {anyMixed && <div className="mixed-hint">{t('mixedHint')}</div>}
       <label className="field">
-        <span>名称</span>
-        <input value={task.name} onChange={(e) => updateTask(task.id, { name: e.target.value })} />
+        <span>{t('name')}</span>
+        <input
+          className={m(isMixed((x) => x.name))}
+          value={first.name}
+          {...batch}
+          onChange={(e) => patch({ name: e.target.value })}
+        />
       </label>
       <label className="field">
-        <span>分组</span>
-        <select value={task.groupId} onChange={(e) => updateTask(task.id, { groupId: e.target.value })}>
+        <span>{t('group')}</span>
+        <select
+          className={m(isMixed((x) => x.groupId))}
+          value={first.groupId}
+          onChange={(e) => patch({ groupId: e.target.value })}
+        >
           {groups.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
@@ -28,62 +74,122 @@ export default function Inspector() {
       </label>
       <div className="field-row">
         <label className="field">
-          <span>开始</span>
+          <span>{t('start')}</span>
           <input
             type="date"
-            value={task.start}
-            onChange={(e) => e.target.value && updateTask(task.id, { start: e.target.value })}
+            className={m(isMixed((x) => x.start))}
+            value={first.start}
+            {...batch}
+            onChange={(e) => e.target.value && patch({ start: e.target.value })}
           />
         </label>
         <label className="field">
-          <span>结束</span>
+          <span>{t('end')}</span>
           <input
             type="date"
-            value={task.end}
-            onChange={(e) => e.target.value && updateTask(task.id, { end: e.target.value })}
+            className={m(isMixed((x) => x.end))}
+            value={first.end}
+            {...batch}
+            onChange={(e) => e.target.value && patch({ end: e.target.value })}
           />
         </label>
       </div>
-      <div className="hint">共 {taskDurationDays(task)} 天</div>
+      <div className="hint">{sameDuration ? t('daysTotal', taskDurationDays(first)) : '—'}</div>
       <div className="field">
-        <span>颜色</span>
+        <span>{t('color')}</span>
         <div className="swatches">
           {TASK_COLORS.map((c) => (
             <button
               key={c}
-              className={'swatch' + (task.color === c ? ' active' : '')}
+              className={'swatch' + (!isMixed((x) => x.color) && first.color === c ? ' active' : '')}
               style={{ background: c }}
               title={c}
-              onClick={() => updateTask(task.id, { color: c })}
+              onClick={() => patch({ color: c })}
             />
           ))}
           <input
             type="color"
-            value={task.color}
-            title="自定义颜色"
-            onChange={(e) => updateTask(task.id, { color: e.target.value })}
+            className={m(isMixed((x) => x.color))}
+            value={first.color}
+            title={t('customColor')}
+            {...batch}
+            onChange={(e) => patch({ color: e.target.value })}
           />
         </div>
       </div>
       <div className="field">
-        <span>圆角</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={Math.round(task.radius * 100)}
-          onChange={(e) => updateTask(task.id, { radius: Number(e.target.value) / 100 })}
-        />
+        <span>{t('radius')}</span>
+        <div className="radius-row">
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={radiusPct}
+            {...batch}
+            onChange={(e) => patch({ radius: Number(e.target.value) / 100 })}
+          />
+          <span className="radius-num">
+            <input
+              type="number"
+              min={0}
+              max={100}
+              className={m(isMixed((x) => x.radius))}
+              value={radiusPct}
+              {...batch}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isFinite(v)) patch({ radius: Math.min(100, Math.max(0, v)) / 100 });
+              }}
+            />
+            %
+          </span>
+        </div>
+        <div className="ticks">
+          {Array.from({ length: 11 }, (_, i) => (
+            <span key={i} />
+          ))}
+        </div>
         <div className="radius-preview">
-          <div style={{ background: task.color, borderRadius: task.radius * 12 }} />
+          <div style={{ background: first.color, borderRadius: first.radius * 12 }} />
         </div>
         <div className="range-labels">
-          <span>方条</span>
-          <span>胶囊</span>
+          <span>{t('square')}</span>
+          <span>{t('capsule')}</span>
         </div>
       </div>
-      <button className="delete" onClick={() => deleteTask(task.id)}>
-        删除任务
+      <div className="field">
+        <span>{t('border')}</span>
+        <div className="border-row">
+          <label className="border-width">
+            {t('borderWidth')}
+            <input
+              type="number"
+              min={0}
+              max={8}
+              step={0.5}
+              className={m(isMixed((x) => x.borderWidth))}
+              value={first.borderWidth}
+              {...batch}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isFinite(v)) patch({ borderWidth: Math.min(8, Math.max(0, v)) });
+              }}
+            />
+            px
+          </label>
+          <input
+            type="color"
+            className={m(isMixed((x) => x.borderColor))}
+            value={first.borderColor}
+            title={t('border')}
+            {...batch}
+            onChange={(e) => patch({ borderColor: e.target.value })}
+          />
+        </div>
+      </div>
+      <button className="delete" onClick={() => deleteTasks(ids)}>
+        <Icon name="trash" size={14} /> {t('deleteTasks')}
       </button>
     </aside>
   );

@@ -17,10 +17,15 @@ export function diffDays(a: string, b: string): number {
   return differenceInCalendarDays(parseISO(a), parseISO(b));
 }
 
-const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+export type Lang = 'zh' | 'en';
 
-export function weekdayZH(iso: string): string {
-  return WEEKDAYS_ZH[parseISO(iso).getDay()];
+const WEEKDAYS: Record<Lang, string[]> = {
+  zh: ['日', '一', '二', '三', '四', '五', '六'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
+
+export function weekday(iso: string, lang: Lang = 'zh'): string {
+  return WEEKDAYS[lang][parseISO(iso).getDay()];
 }
 
 export function isWeekend(iso: string): boolean {

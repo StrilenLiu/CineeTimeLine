@@ -1,15 +1,16 @@
 import type { Group, Project, Task } from '@cinee/core';
 
 export const GROUP_H = 32;
-export const TASK_H = 36;
-export const SIDEBAR_W = 260;
-export const BAR_H = 24;
+
+export function barHeight(rowHeight: number): number {
+  return Math.max(12, rowHeight - 12);
+}
 
 export type Row =
   | { type: 'group'; group: Group; y: number; h: number }
   | { type: 'task'; task: Task; y: number; h: number };
 
-export function buildRows(project: Project): Row[] {
+export function buildRows(project: Project, taskRowH: number): Row[] {
   const rows: Row[] = [];
   let y = 0;
   for (const g of project.groups) {
@@ -18,8 +19,8 @@ export function buildRows(project: Project): Row[] {
     if (!g.collapsed) {
       for (const t of project.tasks) {
         if (t.groupId !== g.id) continue;
-        rows.push({ type: 'task', task: t, y, h: TASK_H });
-        y += TASK_H;
+        rows.push({ type: 'task', task: t, y, h: taskRowH });
+        y += taskRowH;
       }
     }
   }
@@ -33,4 +34,16 @@ export function rowAtY(rows: Row[], y: number): Row | undefined {
 export function bodyHeight(rows: Row[]): number {
   const last = rows[rows.length - 1];
   return last ? last.y + last.h : 0;
+}
+
+/** 可见任务顺序（用于 Shift 范围选择） */
+export function visibleTaskIds(project: Project): string[] {
+  const ids: string[] = [];
+  for (const g of project.groups) {
+    if (g.collapsed) continue;
+    for (const t of project.tasks) {
+      if (t.groupId === g.id) ids.push(t.id);
+    }
+  }
+  return ids;
 }

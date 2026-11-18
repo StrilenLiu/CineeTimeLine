@@ -11,7 +11,8 @@ import {
   startOfWeek,
   startOfYear,
 } from 'date-fns';
-import { addDaysISO, diffDays, isWeekend, toISODate, weekdayZH } from './time';
+import { addDaysISO, diffDays, isWeekend, toISODate, weekday } from './time';
+import type { Lang } from './time';
 
 export type Tier = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
@@ -31,12 +32,9 @@ export function tierForPxPerDay(px: number): Tier {
   return 'year';
 }
 
-export const TIER_LABEL_ZH: Record<Tier, string> = {
-  day: '日',
-  week: '周',
-  month: '月',
-  quarter: '季',
-  year: '年',
+export const TIER_LABEL: Record<Lang, Record<Tier, string>> = {
+  zh: { day: '日', week: '周', month: '月', quarter: '季', year: '年' },
+  en: { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' },
 };
 
 export function dateToX(iso: string, originISO: string, pxPerDay: number): number {
@@ -71,38 +69,44 @@ interface UnitSpec {
   sub?: (d: Date) => string;
 }
 
-const DAY_UNIT: UnitSpec = {
-  startOf: (d) => d,
-  add: addDays,
-  label: (d) => format(d, 'd'),
-  sub: (d) => `周${weekdayZH(toISODate(d))}`,
-};
-const WEEK_UNIT: UnitSpec = {
-  startOf: (d) => startOfWeek(d, { weekStartsOn: 1 }),
-  add: (d, n) => addWeeks(d, n),
-  label: (d) => format(d, 'M/d'),
-};
-const MONTH_UNIT: UnitSpec = {
-  startOf: startOfMonth,
-  add: addMonths,
-  label: (d) => format(d, 'M月'),
-};
-const MONTH_MAJOR: UnitSpec = { ...MONTH_UNIT, label: (d) => format(d, 'yyyy年M月') };
-const QUARTER_UNIT: UnitSpec = {
-  startOf: startOfQuarter,
-  add: addQuarters,
-  label: (d) => `Q${Math.floor(d.getMonth() / 3) + 1}`,
-};
-const YEAR_UNIT: UnitSpec = {
-  startOf: startOfYear,
-  add: addYears,
-  label: (d) => format(d, 'yyyy年'),
-};
-const DECADE_UNIT: UnitSpec = {
-  startOf: (d) => new Date(Math.floor(d.getFullYear() / 10) * 10, 0, 1),
-  add: (d, n) => addYears(d, n * 10),
-  label: (d) => `${d.getFullYear()}s`,
-};
+function units(lang: Lang) {
+  const day: UnitSpec = {
+    startOf: (d) => d,
+    add: addDays,
+    label: (d) => format(d, 'd'),
+    sub: (d) => (lang === 'zh' ? `周${weekday(toISODate(d), 'zh')}` : weekday(toISODate(d), 'en')),
+  };
+  const week: UnitSpec = {
+    startOf: (d) => startOfWeek(d, { weekStartsOn: 1 }),
+    add: (d, n) => addWeeks(d, n),
+    label: (d) => format(d, 'M/d'),
+  };
+  const month: UnitSpec = {
+    startOf: startOfMonth,
+    add: addMonths,
+    label: (d) => (lang === 'zh' ? format(d, 'M月') : format(d, 'MMM')),
+  };
+  const monthMajor: UnitSpec = {
+    ...month,
+    label: (d) => (lang === 'zh' ? format(d, 'yyyy年M月') : format(d, 'MMM yyyy')),
+  };
+  const quarter: UnitSpec = {
+    startOf: startOfQuarter,
+    add: addQuarters,
+    label: (d) => `Q${Math.floor(d.getMonth() / 3) + 1}`,
+  };
+  const year: UnitSpec = {
+    startOf: startOfYear,
+    add: addYears,
+    label: (d) => (lang === 'zh' ? format(d, 'yyyy年') : format(d, 'yyyy')),
+  };
+  const decade: UnitSpec = {
+    startOf: (d) => new Date(Math.floor(d.getFullYear() / 10) * 10, 0, 1),
+    add: (d, n) => addYears(d, n * 10),
+    label: (d) => `${d.getFullYear()}s`,
+  };
+  return { day, week, month, monthMajor, quarter, year, decade };
+}
 
 function buildSegments(
   unit: UnitSpec,
@@ -146,10 +150,11 @@ function buildWeekends(originISO: string, totalDays: number, pxPerDay: number) {
   return out;
 }
 
-export function buildHeader(originISO: string, totalDays: number, pxPerDay: number): HeaderModel {
+export function buildHeader(originISO: string, totalDays: number, pxPerDay: number, lang: Lang = 'zh'): HeaderModel {
   const tier = tierForPxPerDay(pxPerDay);
-  const minorUnit = { day: DAY_UNIT, week: WEEK_UNIT, month: MONTH_UNIT, quarter: QUARTER_UNIT, year: YEAR_UNIT }[tier];
-  const majorUnit = tier === 'day' || tier === 'week' ? MONTH_MAJOR : tier === 'year' ? DECADE_UNIT : YEAR_UNIT;
+  const u = units(lang);
+  const minorUnit = { day: u.day, week: u.week, month: u.month, quarter: u.quarter, year: u.year }[tier];
+  const majorUnit = tier === 'day' || tier === 'week' ? u.monthMajor : tier === 'year' ? u.decade : u.year;
   return {
     tier,
     major: buildSegments(majorUnit, originISO, totalDays, pxPerDay),

@@ -1,37 +1,133 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { buildHeader, clampPxPerDay, dateToX, diffDays, todayISO } from '@cinee/core';
 import { useStore } from './store';
-import { SIDEBAR_W, bodyHeight, buildRows } from './rows';
+import { resolveTheme, useSettings } from './settings';
+import { bodyHeight, buildRows, visibleTaskIds } from './rows';
+import { exportJSON } from './export';
+import { log } from './logger';
 import Toolbar from './components/Toolbar';
+import type { ModalKind } from './components/Toolbar';
 import TimeHeader from './components/TimeHeader';
 import Sidebar from './components/Sidebar';
 import Chart from './components/Chart';
 import Inspector from './components/Inspector';
+import SettingsModal from './components/SettingsModal';
+import { ChangelogModal, HelpModal } from './components/InfoModals';
+
+function isTyping(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement;
+  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable;
+}
 
 export default function App() {
   const project = useStore((s) => s.project);
   const originISO = useStore((s) => s.originISO);
   const pxPerDay = useStore((s) => s.pxPerDay);
+  const lang = useSettings((s) => s.lang);
+  const theme = useSettings((s) => s.theme);
+  const rowHeight = useSettings((s) => s.rowHeight);
+  const sidebarWidth = useSettings((s) => s.sidebarWidth);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [modal, setModal] = useState<ModalKind | null>(null);
 
-  const rows = useMemo(() => buildRows(project), [project]);
+  const rows = useMemo(() => buildRows(project, rowHeight), [project, rowHeight]);
   const totalDays = useMemo(() => {
     const maxEnd = project.tasks.reduce((m, t) => (diffDays(t.end, m) > 0 ? t.end : m), originISO);
     return Math.max(diffDays(maxEnd, originISO) + 45, Math.ceil(1600 / pxPerDay));
   }, [project.tasks, originISO, pxPerDay]);
   const header = useMemo(
-    () => buildHeader(originISO, totalDays, pxPerDay),
-    [originISO, totalDays, pxPerDay],
+    () => buildHeader(originISO, totalDays, pxPerDay, lang),
+    [originISO, totalDays, pxPerDay, lang],
   );
   const totalWidth = totalDays * pxPerDay;
   const height = Math.max(bodyHeight(rows), 240);
+
+  useEffect(() => {
+    const apply = () => {
+      document.documentElement.dataset.theme = resolveTheme(theme);
+    };
+    apply();
+    if (theme === 'system') {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener('change', apply);
+      return () => mq.removeEventListener('change', apply);
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    const onError = (e: ErrorEvent) => log(`页面错误：${e.message}`, 'error');
+    const onRej = (e: PromiseRejectionEvent) => log(`未处理异常：${String(e.reason)}`, 'error');
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRej);
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRej);
+    };
+  }, []);
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !isTyping(e)) {
+        e.preventDefault();
+        setSpaceHeld(true);
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceHeld(false);
+    };
+    const blur = () => setSpaceHeld(false);
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (e.key === 'Escape') {
+        if (modal) setModal(null);
+        else if (!isTyping(e)) useStore.getState().clearSelection();
+        return;
+      }
+      if (isTyping(e)) return;
+      const s = useStore.getState();
+      const key = e.key.toLowerCase();
+      if (mod && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) s.redo();
+        else s.undo();
+      } else if (mod && key === 'y') {
+        e.preventDefault();
+        s.redo();
+      } else if (mod && key === 's') {
+        e.preventDefault();
+        exportJSON(s.project);
+      } else if (mod && key === 'a') {
+        e.preventDefault();
+        s.selectMany(visibleTaskIds(s.project));
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && s.selectedIds.length) {
+        e.preventDefault();
+        s.deleteTasks(s.selectedIds);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modal]);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const anchorToday = () => {
       const { originISO: o, pxPerDay: px } = useStore.getState();
-      el.scrollLeft = Math.max(0, dateToX(todayISO(), o, px) - (el.clientWidth - SIDEBAR_W) * 0.3);
+      const sw = useSettings.getState().sidebarWidth;
+      el.scrollLeft = Math.max(0, dateToX(todayISO(), o, px) - (el.clientWidth - sw) * 0.3);
     };
     anchorToday();
     // 容器挂载初期可能仍在展开动画中，宽度稳定前持续锚定今天
@@ -57,38 +153,27 @@ export default function App() {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const { pxPerDay: px, setPxPerDay } = useStore.getState();
+      const sw = useSettings.getState().sidebarWidth;
       const rect = el.getBoundingClientRect();
-      const anchorDays = (e.clientX - rect.left + el.scrollLeft - SIDEBAR_W) / px;
+      const anchorDays = (e.clientX - rect.left + el.scrollLeft - sw) / px;
       const next = clampPxPerDay(px * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
       setPxPerDay(next);
       requestAnimationFrame(() => {
-        el.scrollLeft = anchorDays * next - (e.clientX - rect.left - SIDEBAR_W);
+        el.scrollLeft = anchorDays * next - (e.clientX - rect.left - sw);
       });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const { selectedId, deleteTask, select } = useStore.getState();
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) deleteTask(selectedId);
-      if (e.key === 'Escape') select(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
   return (
-    <div className="app">
-      <Toolbar scrollRef={scrollRef} />
+    <div className="app" style={{ '--sidebar-w': `${sidebarWidth}px` } as CSSProperties}>
+      <Toolbar scrollRef={scrollRef} onOpen={setModal} />
       <div className="main">
         <div className="grid-scroll" ref={scrollRef}>
-          <div className="grid-inner" style={{ width: SIDEBAR_W + totalWidth }}>
+          <div className="grid-inner" style={{ width: sidebarWidth + totalWidth }}>
             <div className="header-row">
-              <div className="corner">任务 / 分组</div>
+              <div className="corner">{lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</div>
               <TimeHeader header={header} width={totalWidth} pxPerDay={pxPerDay} originISO={originISO} />
             </div>
             <div className="body-row">
@@ -99,12 +184,16 @@ export default function App() {
                 width={totalWidth}
                 height={height}
                 scrollRef={scrollRef}
+                spaceHeld={spaceHeld}
               />
             </div>
           </div>
         </div>
         <Inspector />
       </div>
+      {modal === 'settings' && <SettingsModal onClose={() => setModal(null)} />}
+      {modal === 'help' && <HelpModal onClose={() => setModal(null)} />}
+      {modal === 'changelog' && <ChangelogModal onClose={() => setModal(null)} />}
     </div>
   );
 }

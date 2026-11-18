@@ -1,14 +1,17 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { MouseEvent as RMouseEvent, PointerEvent as RPointerEvent, RefObject } from 'react';
 import { addDaysISO, dateToX, diffDays, taskDurationDays, todayISO, xToISO } from '@cinee/core';
 import type { HeaderModel, Task } from '@cinee/core';
 import { useStore } from '../store';
-import { BAR_H, TASK_H, rowAtY } from '../rows';
+import { useSettings } from '../settings';
+import { useT } from '../i18n';
+import { log } from '../logger';
+import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
 
 const HANDLE = 8;
 
-function textOn(hex: string): string {
+export function textOn(hex: string): string {
   const c = hex.replace('#', '');
   if (c.length !== 6) return '#3d3d3d';
   const r = parseInt(c.slice(0, 2), 16);
@@ -24,6 +27,16 @@ interface DragState {
   origStart: string;
   origEnd: string;
   lastDays: number;
+  multi: boolean;
+  shifted: number;
+}
+
+interface Marquee {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  additive: boolean;
 }
 
 interface Props {
@@ -32,32 +45,63 @@ interface Props {
   width: number;
   height: number;
   scrollRef: RefObject<HTMLDivElement | null>;
+  spaceHeld: boolean;
 }
 
-export default function Chart({ rows, header, width, height, scrollRef }: Props) {
+export default function Chart({ rows, header, width, height, scrollRef, spaceHeld }: Props) {
   const originISO = useStore((s) => s.originISO);
   const pxPerDay = useStore((s) => s.pxPerDay);
-  const selectedId = useStore((s) => s.selectedId);
+  const selectedIds = useStore((s) => s.selectedIds);
   const select = useStore((s) => s.select);
-  const updateTask = useStore((s) => s.updateTask);
+  const selectMany = useStore((s) => s.selectMany);
+  const clearSelection = useStore((s) => s.clearSelection);
+  const updateTasks = useStore((s) => s.updateTasks);
+  const shiftTasks = useStore((s) => s.shiftTasks);
   const addTask = useStore((s) => s.addTask);
+  const reorderTask = useStore((s) => s.reorderTask);
+  const setAutoSort = useStore((s) => s.setAutoSort);
+  const beginBatch = useStore((s) => s.beginBatch);
+  const endBatch = useStore((s) => s.endBatch);
   const groups = useStore((s) => s.project.groups);
+  const rowHeight = useSettings((s) => s.rowHeight);
+  const showRowLines = useSettings((s) => s.showRowLines);
+  const t = useT();
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const panRef = useRef<{ x0: number; y0: number; sl: number; st: number; moved: boolean } | null>(null);
+  const marqueeRef = useRef<Marquee | null>(null);
+  const [marquee, setMarquee] = useState<Marquee | null>(null);
 
+  const barH = barHeight(rowHeight);
+  const selectedSet = new Set(selectedIds);
   const todayX = dateToX(todayISO(), originISO, pxPerDay) + pxPerDay / 2;
 
-  function barPointerDown(e: RPointerEvent<SVGGElement>, task: Task) {
-    e.stopPropagation();
-    select(task.id);
+  function chartPoint(e: { clientX: number; clientY: number }) {
     const rect = svgRef.current!.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function barPointerDown(e: RPointerEvent<SVGGElement>, task: Task) {
+    if (spaceHeld || e.button !== 0) return; // 让事件冒泡到背景进入平移
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey) {
+      select(task.id, 'toggle');
+      return;
+    }
+    if (e.shiftKey) {
+      select(task.id, 'range');
+      return;
+    }
+    const multi = selectedSet.has(task.id) && selectedIds.length > 1;
+    if (!selectedSet.has(task.id)) select(task.id, 'replace');
+    const { x } = chartPoint(e);
     const barX = dateToX(task.start, originISO, pxPerDay);
     const barW = taskDurationDays(task) * pxPerDay;
-    const localX = e.clientX - rect.left - barX;
+    const localX = x - barX;
     const mode = localX < HANDLE ? 'l' : localX > barW - HANDLE ? 'r' : 'move';
-    dragRef.current = { mode, taskId: task.id, x0: e.clientX, origStart: task.start, origEnd: task.end, lastDays: 0 };
+    beginBatch();
+    dragRef.current = { mode, taskId: task.id, x0: e.clientX, origStart: task.start, origEnd: task.end, lastDays: 0, multi: multi && mode === 'move', shifted: 0 };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -72,30 +116,89 @@ export default function Chart({ rows, header, width, height, scrollRef }: Props)
     if (dxDays === d.lastDays) return;
     d.lastDays = dxDays;
     if (d.mode === 'move') {
-      updateTask(d.taskId, { start: addDaysISO(d.origStart, dxDays), end: addDaysISO(d.origEnd, dxDays) });
+      if (d.multi) {
+        shiftTasks(selectedIds, dxDays - d.shifted);
+        d.shifted = dxDays;
+      } else {
+        updateTasks([d.taskId], { start: addDaysISO(d.origStart, dxDays), end: addDaysISO(d.origEnd, dxDays) });
+      }
     } else if (d.mode === 'l') {
       const ns = addDaysISO(d.origStart, dxDays);
-      updateTask(d.taskId, { start: diffDays(ns, d.origEnd) <= 0 ? ns : d.origEnd });
+      updateTasks([d.taskId], { start: diffDays(ns, d.origEnd) <= 0 ? ns : d.origEnd });
     } else {
       const ne = addDaysISO(d.origEnd, dxDays);
-      updateTask(d.taskId, { end: diffDays(ne, d.origStart) >= 0 ? ne : d.origStart });
+      updateTasks([d.taskId], { end: diffDays(ne, d.origStart) >= 0 ? ne : d.origStart });
     }
+  }
+
+  function dropTarget(y: number, draggedId: string): { gid: string; before: string | null } | null {
+    const row = rowAtY(rows, y);
+    if (row?.type === 'group') return { gid: row.group.id, before: null };
+    if (row?.type === 'task') {
+      if (row.task.id === draggedId) return null;
+      if (y < row.y + row.h / 2) return { gid: row.task.groupId, before: row.task.id };
+      const idx = rows.indexOf(row);
+      for (let i = idx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.type === 'group') break;
+        if (r.task.groupId === row.task.groupId) return { gid: row.task.groupId, before: r.task.id };
+      }
+      return { gid: row.task.groupId, before: null };
+    }
+    const lastGroup = groups[groups.length - 1];
+    return lastGroup ? { gid: lastGroup.id, before: null } : null;
   }
 
   function barPointerUp(e: RPointerEvent<SVGGElement>, task: Task) {
     const d = dragRef.current;
     dragRef.current = null;
-    if (!d || d.mode !== 'move') return;
-    const rect = svgRef.current!.getBoundingClientRect();
-    const row = rowAtY(rows, e.clientY - rect.top);
-    const gid = row?.type === 'task' ? row.task.groupId : row?.type === 'group' ? row.group.id : undefined;
-    if (gid && gid !== task.groupId) updateTask(task.id, { groupId: gid });
+    if (!d) return;
+    if (d.mode !== 'move' || d.multi) {
+      endBatch(true);
+      if (d.lastDays !== 0) log(`调整 ${d.multi ? selectedIds.length : 1} 个任务时间`);
+      return;
+    }
+    const { y } = chartPoint(e);
+    const target = dropTarget(y, task.id);
+    const currentRowIdx = rows.findIndex((r) => r.type === 'task' && r.task.id === task.id);
+    let currentNext: string | null = null;
+    for (let i = currentRowIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (r.type === 'group') break;
+      if (r.task.groupId === task.groupId) {
+        currentNext = r.task.id;
+        break;
+      }
+    }
+    const samePlace = !target || (target.gid === task.groupId && target.before === currentNext);
+    if (samePlace || !target) {
+      endBatch(true);
+      if (d.lastDays !== 0) log('调整任务时间');
+      return;
+    }
+    const sourceAuto = groups.find((g) => g.id === task.groupId)?.autoSort;
+    if (sourceAuto && !window.confirm(t('reorderDisableSort'))) {
+      endBatch(false);
+      return;
+    }
+    if (sourceAuto) setAutoSort([task.groupId], false);
+    reorderTask(task.id, target.gid, target.before);
+    const targetAutoNow = useStore.getState().project.groups.find((g) => g.id === target.gid)?.autoSort;
+    if (targetAutoNow) setAutoSort([target.gid], true);
+    endBatch(true);
   }
 
   function bgPointerDown(e: RPointerEvent<SVGSVGElement>) {
+    if (e.button !== 0) return;
     const el = scrollRef.current;
     if (!el) return;
-    panRef.current = { x0: e.clientX, y0: e.clientY, sl: el.scrollLeft, st: el.scrollTop, moved: false };
+    if (spaceHeld) {
+      panRef.current = { x0: e.clientX, y0: e.clientY, sl: el.scrollLeft, st: el.scrollTop, moved: false };
+    } else {
+      const { x, y } = chartPoint(e);
+      marqueeRef.current = { x0: x, y0: y, x1: x, y1: y, additive: e.ctrlKey || e.metaKey };
+      setMarquee(marqueeRef.current);
+    }
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -105,35 +208,60 @@ export default function Chart({ rows, header, width, height, scrollRef }: Props)
 
   function bgPointerMove(e: RPointerEvent<SVGSVGElement>) {
     const p = panRef.current;
-    const el = scrollRef.current;
-    if (!p || !el) return;
-    const dx = e.clientX - p.x0;
-    const dy = e.clientY - p.y0;
-    if (Math.abs(dx) + Math.abs(dy) > 3) p.moved = true;
-    el.scrollLeft = p.sl - dx;
-    el.scrollTop = p.st - dy;
+    if (p) {
+      const el = scrollRef.current!;
+      const dx = e.clientX - p.x0;
+      const dy = e.clientY - p.y0;
+      if (Math.abs(dx) + Math.abs(dy) > 3) p.moved = true;
+      el.scrollLeft = p.sl - dx;
+      el.scrollTop = p.st - dy;
+      return;
+    }
+    const m = marqueeRef.current;
+    if (!m) return;
+    const { x, y } = chartPoint(e);
+    m.x1 = x;
+    m.y1 = y;
+    setMarquee({ ...m });
+    const [lx, hx] = m.x0 < m.x1 ? [m.x0, m.x1] : [m.x1, m.x0];
+    const [ly, hy] = m.y0 < m.y1 ? [m.y0, m.y1] : [m.y1, m.y0];
+    const hits: string[] = [];
+    for (const r of rows) {
+      if (r.type !== 'task') continue;
+      const bx = dateToX(r.task.start, originISO, pxPerDay);
+      const bw = taskDurationDays(r.task) * pxPerDay;
+      const by = r.y + (r.h - barH) / 2;
+      if (bx < hx && bx + bw > lx && by < hy && by + barH > ly) hits.push(r.task.id);
+    }
+    selectMany(hits, m.additive);
   }
 
   function bgPointerUp() {
     const p = panRef.current;
     panRef.current = null;
-    if (p && !p.moved) select(null);
+    if (p) {
+      if (!p.moved) clearSelection();
+      return;
+    }
+    const m = marqueeRef.current;
+    marqueeRef.current = null;
+    setMarquee(null);
+    if (m && Math.abs(m.x1 - m.x0) < 4 && Math.abs(m.y1 - m.y0) < 4 && !m.additive) clearSelection();
   }
 
   function doubleClick(e: RMouseEvent<SVGSVGElement>) {
-    const rect = svgRef.current!.getBoundingClientRect();
-    const row = rowAtY(rows, e.clientY - rect.top);
+    const { x, y } = chartPoint(e);
+    const row = rowAtY(rows, y);
     const gid =
       row?.type === 'task' ? row.task.groupId : row?.type === 'group' ? row.group.id : groups[groups.length - 1]?.id;
     if (!gid) return;
-    const task = addTask(gid, xToISO(e.clientX - rect.left, originISO, pxPerDay));
-    select(task.id);
+    addTask(gid, xToISO(x, originISO, pxPerDay));
   }
 
   return (
     <svg
       ref={svgRef}
-      className="chart"
+      className={'chart' + (spaceHeld ? ' pan-mode' : '')}
       width={width}
       height={height}
       onPointerDown={bgPointerDown}
@@ -143,69 +271,96 @@ export default function Chart({ rows, header, width, height, scrollRef }: Props)
     >
       {rows.map((r) =>
         r.type === 'group' ? (
-          <rect key={'g' + r.group.id} x={0} y={r.y} width={width} height={r.h} fill="#fafaf9" />
+          <rect key={'g' + r.group.id} x={0} y={r.y} width={width} height={r.h} style={{ fill: 'var(--bg-soft)' }} />
         ) : null,
       )}
       {header.weekends.map((w, i) => (
-        <rect key={'w' + i} x={w.x} y={0} width={w.width} height={height} fill="#f4f4f5" />
+        <rect key={'w' + i} x={w.x} y={0} width={w.width} height={height} style={{ fill: 'var(--bg-weekend)' }} />
       ))}
       {header.minor.map((s) => (
-        <line key={'v' + s.start} x1={s.x} y1={0} x2={s.x} y2={height} stroke="#ececee" />
+        <line key={'v' + s.start} x1={s.x} y1={0} x2={s.x} y2={height} style={{ stroke: 'var(--grid)' }} />
       ))}
-      {rows.map((r) => (
-        <line key={'h' + r.y} x1={0} y1={r.y + r.h} x2={width} y2={r.y + r.h} stroke="#f0f0f1" />
-      ))}
+      {showRowLines &&
+        rows.map((r) => (
+          <line key={'h' + r.y} x1={0} y1={r.y + r.h} x2={width} y2={r.y + r.h} style={{ stroke: 'var(--rowline)' }} />
+        ))}
       {todayX >= 0 && todayX <= width && (
-        <line x1={todayX} y1={0} x2={todayX} y2={height} stroke="#e5484d" strokeWidth={1.5} />
+        <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
       )}
       {rows.map((r) => {
         if (r.type !== 'task') return null;
-        const t = r.task;
-        const x = dateToX(t.start, originISO, pxPerDay);
-        const w = taskDurationDays(t) * pxPerDay;
-        const y = r.y + (TASK_H - BAR_H) / 2;
-        const selected = t.id === selectedId;
+        const task = r.task;
+        const x = dateToX(task.start, originISO, pxPerDay);
+        const w = taskDurationDays(task) * pxPerDay;
+        const y = r.y + (r.h - barH) / 2;
+        const selected = selectedSet.has(task.id);
         const inside = w >= 90;
-        const label = t.name.length > 24 ? t.name.slice(0, 23) + '…' : t.name;
+        const label = task.name.length > 24 ? task.name.slice(0, 23) + '…' : task.name;
+        const rx = (task.radius * barH) / 2;
         return (
           <g
-            key={t.id}
+            key={task.id}
             className={'task-bar' + (selected ? ' selected' : '')}
-            onPointerDown={(e) => barPointerDown(e, t)}
+            onPointerDown={(e) => barPointerDown(e, task)}
             onPointerMove={barPointerMove}
-            onPointerUp={(e) => barPointerUp(e, t)}
+            onPointerUp={(e) => barPointerUp(e, task)}
             onDoubleClick={(e) => e.stopPropagation()}
           >
             <rect
               x={x}
               y={y}
               width={w}
-              height={BAR_H}
-              rx={(t.radius * BAR_H) / 2}
-              fill={t.color}
-              stroke={selected ? '#1c1c1c' : 'none'}
-              strokeWidth={selected ? 1.5 : 0}
+              height={barH}
+              rx={rx}
+              fill={task.color}
+              stroke={task.borderWidth > 0 ? task.borderColor : 'none'}
+              strokeWidth={task.borderWidth}
             />
             <text
               x={inside ? x + 10 : x + w + 8}
-              y={y + BAR_H / 2}
+              y={y + barH / 2}
               dominantBaseline="central"
               fontSize={12}
-              fill={inside ? textOn(t.color) : '#6b6b6b'}
+              fill={inside ? textOn(task.color) : 'var(--text-soft)'}
             >
               {label}
             </text>
-            <rect className="handle" x={x} y={y} width={HANDLE} height={BAR_H} fill="transparent" />
-            <rect className="handle" x={x + w - HANDLE} y={y} width={HANDLE} height={BAR_H} fill="transparent" />
+            <rect className="handle" x={x} y={y} width={HANDLE} height={barH} fill="transparent" />
+            <rect className="handle" x={x + w - HANDLE} y={y} width={HANDLE} height={barH} fill="transparent" />
             {selected && (
-              <g className="grips" pointerEvents="none">
-                <line x1={x + 3.5} y1={y + 7} x2={x + 3.5} y2={y + BAR_H - 7} />
-                <line x1={x + w - 3.5} y1={y + 7} x2={x + w - 3.5} y2={y + BAR_H - 7} />
+              <g pointerEvents="none">
+                <rect
+                  x={x - 2.5}
+                  y={y - 2.5}
+                  width={w + 5}
+                  height={barH + 5}
+                  rx={rx + 2.5}
+                  fill="none"
+                  style={{ stroke: 'var(--accent)' }}
+                  strokeWidth={1.5}
+                />
+                <g className="grips">
+                  <line x1={x + 3.5} y1={y + 6} x2={x + 3.5} y2={y + barH - 6} />
+                  <line x1={x + w - 3.5} y1={y + 6} x2={x + w - 3.5} y2={y + barH - 6} />
+                </g>
               </g>
             )}
           </g>
         );
       })}
+      {marquee && (
+        <rect
+          x={Math.min(marquee.x0, marquee.x1)}
+          y={Math.min(marquee.y0, marquee.y1)}
+          width={Math.abs(marquee.x1 - marquee.x0)}
+          height={Math.abs(marquee.y1 - marquee.y0)}
+          style={{ fill: 'var(--accent)', stroke: 'var(--accent)' }}
+          fillOpacity={0.08}
+          strokeWidth={1}
+          strokeDasharray="5 4"
+          pointerEvents="none"
+        />
+      )}
     </svg>
   );
 }

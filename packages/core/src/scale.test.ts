@@ -81,6 +81,14 @@ describe('buildHeader', () => {
     expect(h.weekends).toHaveLength(0);
   });
 
+  it('英文刻度标签', () => {
+    const h = buildHeader('2026-11-01', 30, 40, 'en');
+    expect(h.minor[0].sub).toBe('Sun');
+    expect(h.major[0].label).toBe('Nov 2026');
+    const m = buildHeader('2026-11-01', 60, 6, 'en');
+    expect(m.minor[0].label).toBe('Nov');
+  });
+
   it('段不越界：x >= 0 且 x+width <= 总宽', () => {
     const totalDays = 60;
     const px = 40;
