@@ -1,0 +1,159 @@
+import {
+  addDays,
+  addMonths,
+  addQuarters,
+  addWeeks,
+  addYears,
+  format,
+  parseISO,
+  startOfMonth,
+  startOfQuarter,
+  startOfWeek,
+  startOfYear,
+} from 'date-fns';
+import { addDaysISO, diffDays, isWeekend, toISODate, weekdayZH } from './time';
+
+export type Tier = 'day' | 'week' | 'month' | 'quarter' | 'year';
+
+export const MIN_PX_PER_DAY = 0.5;
+export const MAX_PX_PER_DAY = 120;
+
+export function clampPxPerDay(px: number): number {
+  return Math.min(MAX_PX_PER_DAY, Math.max(MIN_PX_PER_DAY, px));
+}
+
+/** 根据缩放密度自适应刻度档位 */
+export function tierForPxPerDay(px: number): Tier {
+  if (px >= 32) return 'day';
+  if (px >= 10) return 'week';
+  if (px >= 3) return 'month';
+  if (px >= 1) return 'quarter';
+  return 'year';
+}
+
+export const TIER_LABEL_ZH: Record<Tier, string> = {
+  day: '日',
+  week: '周',
+  month: '月',
+  quarter: '季',
+  year: '年',
+};
+
+export function dateToX(iso: string, originISO: string, pxPerDay: number): number {
+  return diffDays(iso, originISO) * pxPerDay;
+}
+
+/** 像素 → 吸附到最近整天 */
+export function xToISO(x: number, originISO: string, pxPerDay: number): string {
+  return addDaysISO(originISO, Math.round(x / pxPerDay));
+}
+
+export interface Segment {
+  start: string;
+  label: string;
+  sub?: string;
+  x: number;
+  width: number;
+}
+
+export interface HeaderModel {
+  tier: Tier;
+  major: Segment[];
+  minor: Segment[];
+  /** 周末底纹（仅 day/week 档位），已合并连续区间 */
+  weekends: { x: number; width: number }[];
+}
+
+interface UnitSpec {
+  startOf: (d: Date) => Date;
+  add: (d: Date, n: number) => Date;
+  label: (d: Date) => string;
+  sub?: (d: Date) => string;
+}
+
+const DAY_UNIT: UnitSpec = {
+  startOf: (d) => d,
+  add: addDays,
+  label: (d) => format(d, 'd'),
+  sub: (d) => `周${weekdayZH(toISODate(d))}`,
+};
+const WEEK_UNIT: UnitSpec = {
+  startOf: (d) => startOfWeek(d, { weekStartsOn: 1 }),
+  add: (d, n) => addWeeks(d, n),
+  label: (d) => format(d, 'M/d'),
+};
+const MONTH_UNIT: UnitSpec = {
+  startOf: startOfMonth,
+  add: addMonths,
+  label: (d) => format(d, 'M月'),
+};
+const MONTH_MAJOR: UnitSpec = { ...MONTH_UNIT, label: (d) => format(d, 'yyyy年M月') };
+const QUARTER_UNIT: UnitSpec = {
+  startOf: startOfQuarter,
+  add: addQuarters,
+  label: (d) => `Q${Math.floor(d.getMonth() / 3) + 1}`,
+};
+const YEAR_UNIT: UnitSpec = {
+  startOf: startOfYear,
+  add: addYears,
+  label: (d) => format(d, 'yyyy年'),
+};
+const DECADE_UNIT: UnitSpec = {
+  startOf: (d) => new Date(Math.floor(d.getFullYear() / 10) * 10, 0, 1),
+  add: (d, n) => addYears(d, n * 10),
+  label: (d) => `${d.getFullYear()}s`,
+};
+
+function buildSegments(
+  unit: UnitSpec,
+  originISO: string,
+  totalDays: number,
+  pxPerDay: number,
+): Segment[] {
+  const rangeStart = parseISO(originISO);
+  const rangeEnd = addDays(rangeStart, totalDays);
+  const totalWidth = totalDays * pxPerDay;
+  const segments: Segment[] = [];
+  let cur = unit.startOf(rangeStart);
+  let guard = 0;
+  while (cur < rangeEnd && guard++ < 20000) {
+    const next = unit.add(cur, 1);
+    const x = diffDays(toISODate(cur), originISO) * pxPerDay;
+    const w = diffDays(toISODate(next), toISODate(cur)) * pxPerDay;
+    const cx = Math.max(0, x);
+    const cw = Math.min(totalWidth, x + w) - cx;
+    if (cw > 0) {
+      segments.push({ start: toISODate(cur), label: unit.label(cur), sub: unit.sub?.(cur), x: cx, width: cw });
+    }
+    cur = next;
+  }
+  return segments;
+}
+
+function buildWeekends(originISO: string, totalDays: number, pxPerDay: number) {
+  const out: { x: number; width: number }[] = [];
+  let runStart = -1;
+  for (let i = 0; i <= totalDays; i++) {
+    const iso = addDaysISO(originISO, i);
+    if (isWeekend(iso)) {
+      if (runStart < 0) runStart = i;
+    } else if (runStart >= 0) {
+      out.push({ x: runStart * pxPerDay, width: (i - runStart) * pxPerDay });
+      runStart = -1;
+    }
+  }
+  if (runStart >= 0) out.push({ x: runStart * pxPerDay, width: (totalDays - runStart) * pxPerDay });
+  return out;
+}
+
+export function buildHeader(originISO: string, totalDays: number, pxPerDay: number): HeaderModel {
+  const tier = tierForPxPerDay(pxPerDay);
+  const minorUnit = { day: DAY_UNIT, week: WEEK_UNIT, month: MONTH_UNIT, quarter: QUARTER_UNIT, year: YEAR_UNIT }[tier];
+  const majorUnit = tier === 'day' || tier === 'week' ? MONTH_MAJOR : tier === 'year' ? DECADE_UNIT : YEAR_UNIT;
+  return {
+    tier,
+    major: buildSegments(majorUnit, originISO, totalDays, pxPerDay),
+    minor: buildSegments(minorUnit, originISO, totalDays, pxPerDay),
+    weekends: tier === 'day' || tier === 'week' ? buildWeekends(originISO, totalDays, pxPerDay) : [],
+  };
+}
