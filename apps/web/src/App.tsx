@@ -29,8 +29,25 @@ export default function App() {
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const { originISO: o, pxPerDay: px } = useStore.getState();
-    el.scrollLeft = Math.max(0, dateToX(todayISO(), o, px) - (el.clientWidth - SIDEBAR_W) * 0.3);
+    const anchorToday = () => {
+      const { originISO: o, pxPerDay: px } = useStore.getState();
+      el.scrollLeft = Math.max(0, dateToX(todayISO(), o, px) - (el.clientWidth - SIDEBAR_W) * 0.3);
+    };
+    anchorToday();
+    // 容器挂载初期可能仍在展开动画中，宽度稳定前持续锚定今天
+    let settled = false;
+    const ro = new ResizeObserver(() => {
+      if (!settled) anchorToday();
+    });
+    ro.observe(el);
+    const timer = setTimeout(() => {
+      settled = true;
+      ro.disconnect();
+    }, 800);
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+    };
   }, []);
 
   useEffect(() => {
