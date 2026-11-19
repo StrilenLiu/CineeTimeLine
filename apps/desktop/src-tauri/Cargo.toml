@@ -1,0 +1,19 @@
+[package]
+name = "cinee-timeline"
+version = "0.3.0"
+description = "CineeTimeline - lightweight Gantt timeline"
+edition = "2021"
+
+[lib]
+name = "cinee_timeline_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

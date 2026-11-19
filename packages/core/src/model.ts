@@ -1,5 +1,18 @@
 import { addDaysISO, diffDays, todayISO } from './time';
 
+export type GradDir = 'lr' | 'tb' | 'd1' | 'd2';
+export type FillType = 'solid' | 'gradient' | 'frosted' | 'refract';
+
+export interface FillStyle {
+  type: FillType;
+  /** 渐变方向：lr 左右 / tb 上下 / d1 对角↘ / d2 对角↗ */
+  dir: GradDir;
+  /** 渐变第二色 */
+  color2: string;
+}
+
+export const DEFAULT_FILL: FillStyle = { type: 'solid', dir: 'lr', color2: '#ffffff' };
+
 export interface Task {
   id: string;
   groupId: string;
@@ -14,6 +27,7 @@ export interface Task {
   /** 边框粗细 px，0 = 无边框 */
   borderWidth: number;
   borderColor: string;
+  fill: FillStyle;
 }
 
 export interface Group {
@@ -41,6 +55,20 @@ export const TASK_COLORS = [
   '#e76f51',
   '#6d8ea0',
 ];
+
+/** 边框经典预设：黑 / 白 / 灰 */
+export const BORDER_PRESETS = ['#1c1c1c', '#ffffff', '#8a8a8a'];
+
+/** 比给定颜色稍深（f=0.25 表示深 25%） */
+export function darken(hex: string, f = 0.25): string {
+  const c = hex.replace('#', '');
+  if (c.length !== 6) return hex;
+  const ch = (i: number) => {
+    const v = Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - f));
+    return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  };
+  return `#${ch(0)}${ch(2)}${ch(4)}`;
+}
 
 export function uid(): string {
   return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -88,6 +116,7 @@ export function createTask(groupId: string, start: string, days = 3): Task {
     radius: 1,
     borderWidth: 0,
     borderColor: '#1c1c1c',
+    fill: { ...DEFAULT_FILL },
   };
 }
 

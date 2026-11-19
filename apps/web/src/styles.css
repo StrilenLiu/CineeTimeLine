@@ -381,6 +381,18 @@ body {
   color: var(--text);
   background: var(--bg);
 }
+.border-width select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg);
+}
+.border-presets { margin-top: 2px; }
+.preset-none {
+  background: #fff linear-gradient(135deg, transparent 44%, var(--danger) 44%, var(--danger) 56%, transparent 56%);
+}
 .delete {
   margin-top: 6px;
   border: 1px solid var(--danger);

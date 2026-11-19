@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { TIER_LABEL, clampPxPerDay, dateToX, tierForPxPerDay, todayISO } from '@cinee/core';
+import { DEFAULT_FILL, TIER_LABEL, clampPxPerDay, dateToX, tierForPxPerDay, todayISO } from '@cinee/core';
 import type { Project } from '@cinee/core';
 import { useStore } from '../store';
 import { resolveTheme, useSettings } from '../settings';
 import { useT } from '../i18n';
 import { exportChart, exportJSON } from '../export';
+import { isTauri, openTextFile, saveTextFile } from '../desktop';
 import { log } from '../logger';
 import { Icon } from './Icon';
 import Logo from './Logo';
@@ -31,7 +32,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
   const undo = useStore((s) => s.undo);
   const redo = useStore((s) => s.redo);
   const setAutoSort = useStore((s) => s.setAutoSort);
-  const toggleAutoSortForSelection = useStore((s) => s.toggleAutoSortForSelection);
+  const sortGroupsOnce = useStore((s) => s.sortGroupsOnce);
   const beginBatch = useStore((s) => s.beginBatch);
   const endBatch = useStore((s) => s.endBatch);
   const lang = useSettings((s) => s.lang);
@@ -40,6 +41,22 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
   const [exportOpen, setExportOpen] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const sortTimer = useRef<number | undefined>(undefined);
+
+  const onSortClick = () => {
+    if (sortTimer.current !== undefined) {
+      // 双击：切换持久自动排序
+      window.clearTimeout(sortTimer.current);
+      sortTimer.current = undefined;
+      setAutoSort(sortGids, !sortPressed);
+    } else {
+      // 单击：一次性排序，不改自动排序标志
+      sortTimer.current = window.setTimeout(() => {
+        sortTimer.current = undefined;
+        sortGroupsOnce(sortGids);
+      }, 250);
+    }
+  };
 
   useEffect(() => {
     if (!exportOpen) return;
@@ -90,7 +107,8 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     const s = useSettings.getState();
     try {
       if (format === 'json') {
-        exportJSON(project);
+        const handled = await saveTextFile(`${project.name || 'cinee'}.json`, JSON.stringify(project, null, 2));
+        if (!handled) exportJSON(project);
       } else {
         await exportChart(project, format, {
           pxPerDay,
@@ -107,15 +125,32 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     }
   };
 
-  const importJSON = async (file: File) => {
+  const applyImportText = (text: string) => {
     try {
-      const p = JSON.parse(await file.text()) as Project;
+      const p = JSON.parse(text) as Project;
       if (!Array.isArray(p.groups) || !Array.isArray(p.tasks)) throw new Error('bad shape');
       p.groups = p.groups.map((g) => ({ ...g, autoSort: g.autoSort ?? false }));
-      p.tasks = p.tasks.map((task) => ({ ...task, borderWidth: task.borderWidth ?? 0, borderColor: task.borderColor ?? '#1c1c1c' }));
+      p.tasks = p.tasks.map((task) => ({
+        ...task,
+        borderWidth: task.borderWidth ?? 0,
+        borderColor: task.borderColor ?? '#1c1c1c',
+        fill: task.fill ?? { ...DEFAULT_FILL },
+      }));
       replaceProject(p);
     } catch {
       window.alert(t('importFailed'));
+    }
+  };
+
+  const importJSON = async (file: File) => applyImportText(await file.text());
+
+  const onImportClick = () => {
+    if (isTauri()) {
+      void openTextFile().then((text) => {
+        if (text) applyImportText(text);
+      });
+    } else {
+      fileRef.current?.click();
     }
   };
 
@@ -145,10 +180,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
         <button
           className={'tbtn toggle' + (sortPressed ? ' pressed' : '')}
           title={t('autoSortHint')}
-          onClick={(e) => {
-            if (e.detail >= 2) setAutoSort(sortGids, true);
-            else toggleAutoSortForSelection();
-          }}
+          onClick={onSortClick}
         >
           <Icon name="sort" />
         </button>
@@ -180,7 +212,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
             </div>
           )}
         </div>
-        <button className="tbtn" title={t('import')} onClick={() => fileRef.current?.click()}>
+        <button className="tbtn" title={t('import')} onClick={onImportClick}>
           <Icon name="upload" />
         </button>
         <input

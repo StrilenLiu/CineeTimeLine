@@ -8,17 +8,9 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
+import { barBody, barDefs } from '../fill';
 
 const HANDLE = 8;
-
-export function textOn(hex: string): string {
-  const c = hex.replace('#', '');
-  if (c.length !== 6) return '#3d3d3d';
-  const r = parseInt(c.slice(0, 2), 16);
-  const g = parseInt(c.slice(2, 4), 16);
-  const b = parseInt(c.slice(4, 6), 16);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#3d3d3d' : '#ffffff';
-}
 
 interface DragState {
   mode: 'move' | 'l' | 'r';
@@ -269,6 +261,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
       onPointerUp={bgPointerUp}
       onDoubleClick={doubleClick}
     >
+      <defs
+        dangerouslySetInnerHTML={{
+          __html: rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join(''),
+        }}
+      />
       {rows.map((r) =>
         r.type === 'group' ? (
           <rect key={'g' + r.group.id} x={0} y={r.y} width={width} height={r.h} style={{ fill: 'var(--bg-soft)' }} />
@@ -306,25 +303,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             onPointerUp={(e) => barPointerUp(e, task)}
             onDoubleClick={(e) => e.stopPropagation()}
           >
-            <rect
-              x={x}
-              y={y}
-              width={w}
-              height={barH}
-              rx={rx}
-              fill={task.color}
-              stroke={task.borderWidth > 0 ? task.borderColor : 'none'}
-              strokeWidth={task.borderWidth}
+            <g
+              dangerouslySetInnerHTML={{
+                __html: barBody(task, { x, y, w, h: barH }, label, inside, 'var(--text-soft)'),
+              }}
             />
-            <text
-              x={inside ? x + 10 : x + w + 8}
-              y={y + barH / 2}
-              dominantBaseline="central"
-              fontSize={12}
-              fill={inside ? textOn(task.color) : 'var(--text-soft)'}
-            >
-              {label}
-            </text>
             <rect className="handle" x={x} y={y} width={HANDLE} height={barH} fill="transparent" />
             <rect className="handle" x={x + w - HANDLE} y={y} width={HANDLE} height={barH} fill="transparent" />
             {selected && (

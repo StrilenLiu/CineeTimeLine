@@ -1,5 +1,5 @@
-import { TASK_COLORS, taskDurationDays } from '@cinee/core';
-import type { Task } from '@cinee/core';
+import { BORDER_PRESETS, darken, TASK_COLORS, taskDurationDays } from '@cinee/core';
+import type { FillType, GradDir, Task } from '@cinee/core';
 import { useStore } from '../store';
 import { useT } from '../i18n';
 import { Icon } from './Icon';
@@ -29,7 +29,10 @@ export default function Inspector() {
     isMixed((x) => x.color) ||
     isMixed((x) => x.radius) ||
     isMixed((x) => x.borderWidth) ||
-    isMixed((x) => x.borderColor);
+    isMixed((x) => x.borderColor) ||
+    isMixed((x) => x.fill.type) ||
+    isMixed((x) => x.fill.dir) ||
+    isMixed((x) => x.fill.color2);
 
   const patch = (p: Partial<Task>) => updateTasks(ids, p);
   const batch = {
@@ -187,6 +190,68 @@ export default function Inspector() {
             onChange={(e) => patch({ borderColor: e.target.value })}
           />
         </div>
+        <div className="swatches border-presets">
+          {BORDER_PRESETS.map((c) => (
+            <button
+              key={c}
+              className={'swatch' + (first.borderColor === c && first.borderWidth > 0 ? ' active' : '')}
+              style={{ background: c }}
+              title={c}
+              onClick={() => patch({ borderColor: c, borderWidth: Math.max(1, first.borderWidth) })}
+            />
+          ))}
+          <button
+            className="swatch preset-dark"
+            style={{ background: darken(first.color) }}
+            title={t('borderDarker')}
+            onClick={() => patch({ borderColor: darken(first.color), borderWidth: Math.max(1, first.borderWidth) })}
+          />
+          <button
+            className={'swatch preset-none' + (first.borderWidth === 0 ? ' active' : '')}
+            title={t('borderNone')}
+            onClick={() => patch({ borderWidth: 0 })}
+          />
+        </div>
+      </div>
+      <div className="field">
+        <span>{t('fill')}</span>
+        <select
+          className={m(isMixed((x) => x.fill.type))}
+          value={first.fill.type}
+          onChange={(e) => patch({ fill: { ...first.fill, type: e.target.value as FillType } })}
+        >
+          <option value="solid">{t('fillSolid')}</option>
+          <option value="gradient">{t('fillGradient')}</option>
+          <option value="frosted">{t('fillFrosted')}</option>
+          <option value="refract">{t('fillRefract')}</option>
+        </select>
+        {first.fill.type === 'gradient' && (
+          <>
+            <div className="border-row">
+              <label className="border-width">
+                {t('gradDir')}
+                <select
+                  className={m(isMixed((x) => x.fill.dir))}
+                  value={first.fill.dir}
+                  onChange={(e) => patch({ fill: { ...first.fill, dir: e.target.value as GradDir } })}
+                >
+                  <option value="lr">{t('dirLR')}</option>
+                  <option value="tb">{t('dirTB')}</option>
+                  <option value="d1">{t('dirD1')}</option>
+                  <option value="d2">{t('dirD2')}</option>
+                </select>
+              </label>
+              <input
+                type="color"
+                className={m(isMixed((x) => x.fill.color2))}
+                value={first.fill.color2}
+                title={t('gradColor2')}
+                {...batch}
+                onChange={(e) => patch({ fill: { ...first.fill, color2: e.target.value } })}
+              />
+            </div>
+          </>
+        )}
       </div>
       <button className="delete" onClick={() => deleteTasks(ids)}>
         <Icon name="trash" size={14} /> {t('deleteTasks')}

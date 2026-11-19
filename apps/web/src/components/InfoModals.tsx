@@ -39,6 +39,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.3.0',
+      date: '2026-11-20',
+      items: [
+        '边框颜色预设：黑 / 白 / 灰 / 比条色深 / 无色',
+        '填充样式：单色 / 渐变（左右、上下、两对角 + 第二色）/ 磨砂玻璃 / 透明折射',
+        '自动排序：单击一次性排序、双击才开启持久自动排列',
+        '阶段二：Tauri 2 桌面壳脚手架 + 原生文件保存/打开桥接（Win/macOS）',
+      ],
+    },
+    {
       version: '0.2.0',
       date: '2026-11-19',
       items: [
@@ -63,6 +73,16 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.3.0',
+      date: '2026-11-20',
+      items: [
+        'Border color presets: black / white / gray / darker-than-fill / none',
+        'Fill styles: solid / gradient (LR, TB, two diagonals + second color) / frosted glass / refraction',
+        'Auto sort: single click sorts once, double click enables persistent auto-sort',
+        'Phase 2: Tauri 2 desktop shell scaffold + native file save/open bridge (Win/macOS)',
+      ],
+    },
     {
       version: '0.2.0',
       date: '2026-11-19',

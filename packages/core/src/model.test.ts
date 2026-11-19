@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampRadius, createTask, normalizeTask, sortTasks, taskDurationDays } from './model';
+import { clampRadius, createTask, darken, normalizeTask, sortTasks, taskDurationDays } from './model';
 import type { Task } from './model';
 
 describe('model', () => {
@@ -33,7 +33,14 @@ describe('model', () => {
   it('createTask 默认无边框', () => {
     const t = createTask('g1', '2026-11-18');
     expect(t.borderWidth).toBe(0);
+    expect(t.fill.type).toBe('solid');
     expect(normalizeTask({ ...t, borderWidth: 99 }).borderWidth).toBe(8);
+  });
+
+  it('darken 按比例加深', () => {
+    expect(darken('#a8d5a2', 0.25)).toBe('#7ea07a');
+    expect(darken('#ffffff', 0.5)).toBe('#808080');
+    expect(darken('#000000')).toBe('#000000');
   });
 });
 

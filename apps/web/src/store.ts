@@ -4,6 +4,7 @@ import {
   clampPxPerDay,
   createGroup,
   createTask,
+  DEFAULT_FILL,
   diffDays,
   normalizeTask,
   sortTasks,
@@ -25,7 +26,12 @@ function loadProject(): Project {
       if (Array.isArray(p.groups) && Array.isArray(p.tasks)) {
         // 旧版本数据迁移：补边框与自动排列默认值
         p.groups = p.groups.map((g) => ({ ...g, autoSort: g.autoSort ?? false }));
-        p.tasks = p.tasks.map((t) => ({ ...t, borderWidth: t.borderWidth ?? 0, borderColor: t.borderColor ?? '#1c1c1c' }));
+        p.tasks = p.tasks.map((t) => ({
+          ...t,
+          borderWidth: t.borderWidth ?? 0,
+          borderColor: t.borderColor ?? '#1c1c1c',
+          fill: t.fill ?? { ...DEFAULT_FILL },
+        }));
         return p;
       }
     }
@@ -82,6 +88,7 @@ interface State {
   toggleGroup: (id: string) => void;
   deleteGroup: (id: string) => void;
   setAutoSort: (groupIds: string[], on: boolean) => void;
+  sortGroupsOnce: (groupIds: string[]) => void;
   toggleAutoSortForSelection: () => void;
   reorderTask: (taskId: string, targetGroupId: string, beforeTaskId: string | null) => void;
   undo: () => void;
@@ -225,6 +232,11 @@ export const useStore = create<State>()((set, get) => {
         tasks: on ? groupIds.reduce((ts, gid) => sortGroupTasks(ts, gid), p.tasks) : p.tasks,
       }));
       log(`${on ? '开启' : '关闭'}自动排列（${groupIds.length} 个组）`);
+    },
+
+    sortGroupsOnce: (groupIds) => {
+      apply((p) => ({ ...p, tasks: groupIds.reduce((ts, gid) => sortGroupTasks(ts, gid), p.tasks) }));
+      log(`排序 ${groupIds.length} 个组（一次性）`);
     },
 
     toggleAutoSortForSelection: () => {

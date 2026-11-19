@@ -1,7 +1,7 @@
 import { addDaysISO, buildHeader, dateToX, diffDays, taskDurationDays, todayISO } from '@cinee/core';
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
-import { textOn } from './components/Chart';
+import { barBody, barDefs } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -88,15 +88,11 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const x = dateToX(t.start, origin, o.pxPerDay);
     const w = taskDurationDays(t) * o.pxPerDay;
     const y = r.y + (r.h - barH) / 2;
-    const rx = (t.radius * barH) / 2;
-    const stroke = t.borderWidth > 0 ? ` stroke="${t.borderColor}" stroke-width="${t.borderWidth}"` : '';
-    chart.push(`<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${t.color}"${stroke}/>`);
     const inside = w >= 90;
     const label = fitText(t.name, inside ? w - 20 : 200, 12);
-    chart.push(
-      `<text x="${inside ? x + 10 : x + w + 8}" y="${y + barH / 2}" dominant-baseline="central" font-size="12" fill="${inside ? textOn(t.color) : p.softText}">${esc(label)}</text>`,
-    );
+    chart.push(barBody(t, { x, y, w, h: barH }, label, inside, p.softText));
   }
+  parts.push(`<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}</defs>`);
   parts.push(`<g transform="translate(${o.sidebarWidth},${headerH})">${chart.join('')}</g>`);
 
   // 表头
