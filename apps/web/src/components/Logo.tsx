@@ -1,6 +1,6 @@
 export default function Logo({ size = 26 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="CineeTimeline" className="logo-svg">
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-label="CineeTimeLine" className="logo-svg">
       <defs>
         <linearGradient id="cinee-lg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#2f6f5e" />

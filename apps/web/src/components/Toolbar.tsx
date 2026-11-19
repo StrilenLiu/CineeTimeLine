@@ -133,7 +133,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
       p.tasks = p.tasks.map((task) => ({
         ...task,
         borderWidth: task.borderWidth ?? 0,
-        borderColor: task.borderColor ?? '#1c1c1c',
+        borderColor: task.borderColor ?? 'auto',
         fill: task.fill ?? { ...DEFAULT_FILL },
       }));
       replaceProject(p);
@@ -158,7 +158,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     <header className="toolbar">
       <div className="brand">
         <Logo size={26} />
-        <span className="app-name">CineeTimeline</span>
+        <span className="app-name">CineeTimeLine</span>
         <span className="version">v{__APP_VERSION__}</span>
         <input
           className="project-name"

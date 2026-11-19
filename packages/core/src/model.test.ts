@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampRadius, createTask, darken, normalizeTask, sortTasks, taskDurationDays } from './model';
+import { clampRadius, createTask, darken, lighten, normalizeTask, resolveBorderColor, sortTasks, taskDurationDays } from './model';
 import type { Task } from './model';
 
 describe('model', () => {
@@ -30,9 +30,10 @@ describe('model', () => {
     expect(clampRadius(9)).toBe(1);
   });
 
-  it('createTask 默认无边框', () => {
+  it('createTask 默认 1px 相似边框(auto)', () => {
     const t = createTask('g1', '2026-11-18');
-    expect(t.borderWidth).toBe(0);
+    expect(t.borderWidth).toBe(1);
+    expect(t.borderColor).toBe('auto');
     expect(t.fill.type).toBe('solid');
     expect(normalizeTask({ ...t, borderWidth: 99 }).borderWidth).toBe(8);
   });
@@ -41,6 +42,18 @@ describe('model', () => {
     expect(darken('#a8d5a2', 0.25)).toBe('#7ea07a');
     expect(darken('#ffffff', 0.5)).toBe('#808080');
     expect(darken('#000000')).toBe('#000000');
+  });
+
+  it('lighten 向白色靠拢', () => {
+    expect(lighten('#000000', 0.5)).toBe('#808080');
+    expect(lighten('#ffffff')).toBe('#ffffff');
+  });
+
+  it('resolveBorderColor auto 浅深深浅', () => {
+    const t = { ...createTask('g', '2026-11-18'), color: '#a8d5a2', borderColor: 'auto' };
+    expect(resolveBorderColor(t, 'light')).toBe(darken('#a8d5a2', 0.25));
+    expect(resolveBorderColor(t, 'dark')).toBe(lighten('#a8d5a2', 0.3));
+    expect(resolveBorderColor({ ...t, borderColor: '#123456' }, 'dark')).toBe('#123456');
   });
 });
 

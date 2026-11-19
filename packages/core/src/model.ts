@@ -70,6 +70,23 @@ export function darken(hex: string, f = 0.25): string {
   return `#${ch(0)}${ch(2)}${ch(4)}`;
 }
 
+/** 比给定颜色稍浅（向白色靠拢） */
+export function lighten(hex: string, f = 0.3): string {
+  const c = hex.replace('#', '');
+  if (c.length !== 6) return hex;
+  const ch = (i: number) => {
+    const v = Math.round(parseInt(c.slice(i, i + 2), 16) + (255 - parseInt(c.slice(i, i + 2), 16)) * f);
+    return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  };
+  return `#${ch(0)}${ch(2)}${ch(4)}`;
+}
+
+/** 边框色 'auto' = 与条色相似：浅色模式更深、深色模式更浅 */
+export function resolveBorderColor(t: Task, theme: 'light' | 'dark'): string {
+  if (t.borderColor !== 'auto') return t.borderColor;
+  return theme === 'dark' ? lighten(t.color, 0.3) : darken(t.color, 0.25);
+}
+
 export function uid(): string {
   return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -114,8 +131,8 @@ export function createTask(groupId: string, start: string, days = 3): Task {
     end: addDaysISO(start, days - 1),
     color: TASK_COLORS[0],
     radius: 1,
-    borderWidth: 0,
-    borderColor: '#1c1c1c',
+    borderWidth: 1,
+    borderColor: 'auto',
     fill: { ...DEFAULT_FILL },
   };
 }

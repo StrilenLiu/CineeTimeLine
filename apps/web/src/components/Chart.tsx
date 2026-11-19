@@ -3,7 +3,7 @@ import type { MouseEvent as RMouseEvent, PointerEvent as RPointerEvent, RefObjec
 import { addDaysISO, dateToX, diffDays, taskDurationDays, todayISO, xToISO } from '@cinee/core';
 import type { HeaderModel, Task } from '@cinee/core';
 import { useStore } from '../store';
-import { useSettings } from '../settings';
+import { resolveTheme, useSettings } from '../settings';
 import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
@@ -57,6 +57,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const groups = useStore((s) => s.project.groups);
   const rowHeight = useSettings((s) => s.rowHeight);
   const showRowLines = useSettings((s) => s.showRowLines);
+  const theme = resolveTheme(useSettings((s) => s.theme));
   const t = useT();
 
   const svgRef = useRef<SVGSVGElement>(null);
@@ -305,7 +306,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           >
             <g
               dangerouslySetInnerHTML={{
-                __html: barBody(task, { x, y, w, h: barH }, label, inside, 'var(--text-soft)'),
+                __html: barBody(task, { x, y, w, h: barH }, label, inside, 'var(--text-soft)', theme),
               }}
             />
             <rect className="handle" x={x} y={y} width={HANDLE} height={barH} fill="transparent" />

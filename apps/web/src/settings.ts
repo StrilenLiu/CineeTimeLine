@@ -3,12 +3,36 @@ import type { Lang } from '@cinee/core';
 
 export type Theme = 'light' | 'dark' | 'system';
 
+export type BindingAction = 'undo' | 'redo' | 'save' | 'selectAll' | 'delete' | 'deselect';
+
+export const DEFAULT_BINDINGS: Record<BindingAction, string> = {
+  undo: 'Ctrl+Z',
+  redo: 'Ctrl+Shift+Z',
+  save: 'Ctrl+S',
+  selectAll: 'Ctrl+A',
+  delete: 'Delete',
+  deselect: 'Escape',
+};
+
+export function comboFromEvent(e: KeyboardEvent): string {
+  const parts: string[] = [];
+  if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  let k = e.key;
+  if (k === ' ') k = 'Space';
+  else if (k.length === 1) k = k.toUpperCase();
+  parts.push(k);
+  return parts.join('+');
+}
+
 export interface Settings {
   lang: Lang;
   theme: Theme;
   rowHeight: number;
   showRowLines: boolean;
   sidebarWidth: number;
+  bindings: Record<BindingAction, string>;
 }
 
 const KEY = 'cinee.settings.v1';
@@ -16,15 +40,19 @@ const KEY = 'cinee.settings.v1';
 const DEFAULTS: Settings = {
   lang: 'zh',
   theme: 'system',
-  rowHeight: 36,
-  showRowLines: true,
+  rowHeight: 30,
+  showRowLines: false,
   sidebarWidth: 260,
+  bindings: { ...DEFAULT_BINDINGS },
 };
 
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) };
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<Settings>;
+      return { ...DEFAULTS, ...p, bindings: { ...DEFAULT_BINDINGS, ...(p.bindings ?? {}) } };
+    }
   } catch {
     // 损坏配置回退默认
   }
@@ -32,12 +60,17 @@ function load(): Settings {
 }
 
 interface SettingsState extends Settings {
+  /** 正在录入快捷键的动作（不持久化） */
+  listening: BindingAction | null;
   set: (patch: Partial<Settings>) => void;
+  setListening: (a: BindingAction | null) => void;
 }
 
 export const useSettings = create<SettingsState>()((set) => ({
   ...load(),
+  listening: null,
   set: (patch) => set(patch),
+  setListening: (a) => set({ listening: a }),
 }));
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -45,8 +78,8 @@ useSettings.subscribe((s) => {
   clearTimeout(timer);
   timer = setTimeout(() => {
     try {
-      const { lang, theme, rowHeight, showRowLines, sidebarWidth } = s;
-      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth }));
+      const { lang, theme, rowHeight, showRowLines, sidebarWidth, bindings } = s;
+      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth, bindings }));
     } catch {
       // 存储失败不影响使用
     }

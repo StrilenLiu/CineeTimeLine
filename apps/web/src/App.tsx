@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { buildHeader, clampPxPerDay, dateToX, diffDays, todayISO } from '@cinee/core';
 import { useStore } from './store';
-import { resolveTheme, useSettings } from './settings';
+import { resolveTheme, useSettings, comboFromEvent } from './settings';
 import { bodyHeight, buildRows, visibleTaskIds } from './rows';
 import { exportJSON } from './export';
 import { log } from './logger';
@@ -90,31 +90,35 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-      if (e.key === 'Escape') {
-        if (modal) setModal(null);
-        else if (!isTyping(e)) useStore.getState().clearSelection();
+      const st = useSettings.getState();
+      if (st.listening) return; // 设置窗正在录入快捷键
+      if (e.key === 'Escape' && modal) {
+        setModal(null);
         return;
       }
       if (isTyping(e)) return;
+      const combo = comboFromEvent(e);
+      const b = st.bindings;
       const s = useStore.getState();
-      const key = e.key.toLowerCase();
-      if (mod && key === 'z') {
+      if (combo === b.undo) {
         e.preventDefault();
-        if (e.shiftKey) s.redo();
-        else s.undo();
-      } else if (mod && key === 'y') {
+        s.undo();
+      } else if (combo === b.redo) {
         e.preventDefault();
         s.redo();
-      } else if (mod && key === 's') {
+      } else if (combo === b.save) {
         e.preventDefault();
         exportJSON(s.project);
-      } else if (mod && key === 'a') {
+      } else if (combo === b.selectAll) {
         e.preventDefault();
         s.selectMany(visibleTaskIds(s.project));
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && s.selectedIds.length) {
-        e.preventDefault();
-        s.deleteTasks(s.selectedIds);
+      } else if (combo === b.delete) {
+        if (s.selectedIds.length) {
+          e.preventDefault();
+          s.deleteTasks(s.selectedIds);
+        }
+      } else if (combo === b.deselect) {
+        s.clearSelection();
       }
     };
     window.addEventListener('keydown', onKey);

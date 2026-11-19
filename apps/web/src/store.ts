@@ -29,7 +29,7 @@ function loadProject(): Project {
         p.tasks = p.tasks.map((t) => ({
           ...t,
           borderWidth: t.borderWidth ?? 0,
-          borderColor: t.borderColor ?? '#1c1c1c',
+          borderColor: t.borderColor ?? 'auto',
           fill: t.fill ?? { ...DEFAULT_FILL },
         }));
         return p;

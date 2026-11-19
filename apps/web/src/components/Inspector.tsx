@@ -1,6 +1,7 @@
-import { BORDER_PRESETS, darken, TASK_COLORS, taskDurationDays } from '@cinee/core';
+import { BORDER_PRESETS, resolveBorderColor, TASK_COLORS, taskDurationDays } from '@cinee/core';
 import type { FillType, GradDir, Task } from '@cinee/core';
 import { useStore } from '../store';
+import { resolveTheme, useSettings } from '../settings';
 import { useT } from '../i18n';
 import { Icon } from './Icon';
 
@@ -12,6 +13,7 @@ export default function Inspector() {
   const deleteTasks = useStore((s) => s.deleteTasks);
   const beginBatch = useStore((s) => s.beginBatch);
   const endBatch = useStore((s) => s.endBatch);
+  const theme = resolveTheme(useSettings((s) => s.theme));
   const t = useT();
 
   const selected = allTasks.filter((task) => selectedIds.includes(task.id));
@@ -184,7 +186,7 @@ export default function Inspector() {
           <input
             type="color"
             className={m(isMixed((x) => x.borderColor))}
-            value={first.borderColor}
+            value={resolveBorderColor(first, theme)}
             title={t('border')}
             {...batch}
             onChange={(e) => patch({ borderColor: e.target.value })}
@@ -201,10 +203,10 @@ export default function Inspector() {
             />
           ))}
           <button
-            className="swatch preset-dark"
-            style={{ background: darken(first.color) }}
+            className={'swatch preset-dark' + (first.borderColor === 'auto' && first.borderWidth > 0 ? ' active' : '')}
+            style={{ background: resolveBorderColor(first, theme) }}
             title={t('borderDarker')}
-            onClick={() => patch({ borderColor: darken(first.color), borderWidth: Math.max(1, first.borderWidth) })}
+            onClick={() => patch({ borderColor: 'auto', borderWidth: Math.max(1, first.borderWidth) })}
           />
           <button
             className={'swatch preset-none' + (first.borderWidth === 0 ? ' active' : '')}

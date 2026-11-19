@@ -39,6 +39,19 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.4.0',
+      date: '2026-11-20',
+      items: [
+        '滚动条随主题（深色模式深色滚动条）',
+        '相似边框色：浅色模式比条色深、深色模式比条色浅；新任务默认 1px 相似边框',
+        '品牌名统一为 CineeTimeLine',
+        '英文界面全部标题式大小写',
+        '设置默认：行高 30px、行分隔线关闭',
+        '快捷键可自定义：默认组合 + 点击录入改键 + 恢复默认',
+        '构建产物可输出到项目工作区（CINEE_OUT_DIR）',
+      ],
+    },
+    {
       version: '0.3.0',
       date: '2026-11-20',
       items: [
@@ -73,6 +86,19 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.4.0',
+      date: '2026-11-20',
+      items: [
+        'Theme-aware scrollbars (dark scrollbars in dark mode)',
+        'Similar border color: darker than fill in light mode, lighter in dark mode; new tasks default to 1px similar border',
+        'Brand name unified to CineeTimeLine',
+        'English UI in title case throughout',
+        'Settings defaults: row height 30px, row separators off',
+        'Customizable shortcuts: defaults + click-to-rebind + reset',
+        'Build artifacts can output to the project workspace (CINEE_OUT_DIR)',
+      ],
+    },
     {
       version: '0.3.0',
       date: '2026-11-20',

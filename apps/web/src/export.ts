@@ -90,7 +90,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const y = r.y + (r.h - barH) / 2;
     const inside = w >= 90;
     const label = fitText(t.name, inside ? w - 20 : 200, 12);
-    chart.push(barBody(t, { x, y, w, h: barH }, label, inside, p.softText));
+    chart.push(barBody(t, { x, y, w, h: barH }, label, inside, p.softText, o.theme));
   }
   parts.push(`<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}</defs>`);
   parts.push(`<g transform="translate(${o.sidebarWidth},${headerH})">${chart.join('')}</g>`);

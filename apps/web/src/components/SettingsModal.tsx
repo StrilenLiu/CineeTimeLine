@@ -1,19 +1,41 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Lang } from '@cinee/core';
-import { useSettings } from '../settings';
-import type { Theme } from '../settings';
+import { DEFAULT_BINDINGS, comboFromEvent, useSettings } from '../settings';
+import type { BindingAction, Theme } from '../settings';
 import { useT } from '../i18n';
 import { clearLogs, exportLogs, getLogs, subscribeLogs } from '../logger';
 import { Modal, Switch } from './Modal';
 import { Icon } from './Icon';
 
-const KEYBOARD_KEYS = ['scUndo', 'scRedo', 'scSave', 'scSelectAll', 'scDelete', 'scDeselect', 'scZoom'] as const;
+const SC_LABEL: Record<BindingAction, 'scUndo' | 'scRedo' | 'scSave' | 'scSelectAll' | 'scDelete' | 'scDeselect'> = {
+  undo: 'scUndo',
+  redo: 'scRedo',
+  save: 'scSave',
+  selectAll: 'scSelectAll',
+  delete: 'scDelete',
+  deselect: 'scDeselect',
+};
 
 export default function SettingsModal({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<'general' | 'shortcuts' | 'logs'>('general');
   const s = useSettings();
   const t = useT();
   const logs = useSyncExternalStore(subscribeLogs, getLogs);
+
+  useEffect(() => {
+    if (!s.listening) return;
+    const action = s.listening;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+      const combo = comboFromEvent(e);
+      useSettings.getState().set({ bindings: { ...useSettings.getState().bindings, [action]: combo } });
+      useSettings.getState().setListening(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [s.listening]);
 
   return (
     <Modal title={t('settingsTitle')} onClose={onClose} width={560}>
@@ -61,10 +83,28 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
         </div>
       )}
       {tab === 'shortcuts' && (
-        <div className="sc-list">
-          {KEYBOARD_KEYS.map((k) => (
-            <div key={k} className="sc-item">
-              {t(k)}
+        <div className="bindings">
+          <div className="logs-actions">
+            <button className="tbtn" onClick={() => s.set({ bindings: { ...DEFAULT_BINDINGS } })}>
+              <Icon name="undo" size={14} /> {t('resetDefaults')}
+            </button>
+          </div>
+          {(Object.keys(DEFAULT_BINDINGS) as BindingAction[]).map((a) => (
+            <div key={a} className="bind-row">
+              <span className="bind-label">{t(SC_LABEL[a])}</span>
+              <button
+                className={'bind-key' + (s.listening === a ? ' listening' : '')}
+                onClick={() => s.setListening(s.listening === a ? null : a)}
+              >
+                {s.listening === a ? t('pressKeys') : s.bindings[a]}
+              </button>
+              <button
+                className="tbtn"
+                title={t('resetDefaults')}
+                onClick={() => s.set({ bindings: { ...s.bindings, [a]: DEFAULT_BINDINGS[a] } })}
+              >
+                <Icon name="undo" size={13} />
+              </button>
             </div>
           ))}
         </div>

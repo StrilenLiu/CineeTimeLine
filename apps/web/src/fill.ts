@@ -1,3 +1,4 @@
+import { resolveBorderColor } from '@cinee/core';
 import type { Task } from '@cinee/core';
 
 function esc(s: string): string {
@@ -47,9 +48,17 @@ export interface BarGeom {
 }
 
 /** 任务条视觉主体（rect+质感叠层+文字），UI 与导出共用 */
-export function barBody(t: Task, g: BarGeom, label: string, inside: boolean, outsideColor: string): string {
+export function barBody(
+  t: Task,
+  g: BarGeom,
+  label: string,
+  inside: boolean,
+  outsideColor: string,
+  theme: 'light' | 'dark' = 'light',
+): string {
   const rx = (t.radius * g.h) / 2;
-  const border = t.borderWidth > 0 ? ` stroke="${t.borderColor}" stroke-width="${t.borderWidth}"` : '';
+  const border =
+    t.borderWidth > 0 ? ` stroke="${resolveBorderColor(t, theme)}" stroke-width="${t.borderWidth}"` : '';
   const base = `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="${rx}"`;
   const parts: string[] = [];
   const f = t.fill;
