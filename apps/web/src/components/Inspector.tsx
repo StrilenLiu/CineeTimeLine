@@ -23,18 +23,6 @@ export default function Inspector() {
   const ids = selected.map((task) => task.id);
   const multi = selected.length > 1;
   const isMixed = (get: (task: Task) => unknown) => selected.some((task) => get(task) !== get(first));
-  const anyMixed =
-    isMixed((x) => x.name) ||
-    isMixed((x) => x.groupId) ||
-    isMixed((x) => x.start) ||
-    isMixed((x) => x.end) ||
-    isMixed((x) => x.color) ||
-    isMixed((x) => x.radius) ||
-    isMixed((x) => x.borderWidth) ||
-    isMixed((x) => x.borderColor) ||
-    isMixed((x) => x.fill.type) ||
-    isMixed((x) => x.fill.dir) ||
-    isMixed((x) => x.fill.color2);
 
   const patch = (p: Partial<Task>) => updateTasks(ids, p);
   const batch = {
@@ -53,7 +41,6 @@ export default function Inspector() {
         {t('task')}
         {multi && <span className="sel-count">{t('selectedN', selected.length)}</span>}
       </h3>
-      {anyMixed && <div className="mixed-hint">{t('mixedHint')}</div>}
       <label className="field">
         <span>{t('name')}</span>
         <input
@@ -99,7 +86,7 @@ export default function Inspector() {
           />
         </label>
       </div>
-      <div className="hint">{sameDuration ? t('daysTotal', taskDurationDays(first)) : '—'}</div>
+      {sameDuration && <div className="hint">{t('daysTotal', taskDurationDays(first))}</div>}
       <div className="field">
         <span>{t('color')}</span>
         <div className="swatches">
@@ -226,6 +213,8 @@ export default function Inspector() {
           <option value="gradient">{t('fillGradient')}</option>
           <option value="frosted">{t('fillFrosted')}</option>
           <option value="refract">{t('fillRefract')}</option>
+          <option value="aqua">{t('fillAqua')}</option>
+          <option value="liquid">{t('fillLiquid')}</option>
         </select>
         {first.fill.type === 'gradient' && (
           <>

@@ -39,6 +39,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.5.0',
+      date: '2026-11-21',
+      items: [
+        '新增 Aqua 填充：经典 macOS 高光胶囊质感',
+        '新增 Liquid Glass 填充：半透明 + 背景实时模糊 + 亮边折射',
+        '导出 PNG/JPG/PDF 前弹出选项窗，胶囊开关控制是否显示当日竖线',
+        '检查器移除混合值提示段与多余占位符',
+      ],
+    },
+    {
       version: '0.4.0',
       date: '2026-11-20',
       items: [
@@ -86,6 +96,16 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.5.0',
+      date: '2026-11-21',
+      items: [
+        'New Aqua fill: classic macOS glossy capsule',
+        'New Liquid Glass fill: translucency + real-time background blur + specular edge refraction',
+        'Export PNG/JPG/PDF now opens an options dialog with a capsule switch for the today line',
+        'Inspector: removed mixed-value hint and redundant placeholder',
+      ],
+    },
     {
       version: '0.4.0',
       date: '2026-11-20',

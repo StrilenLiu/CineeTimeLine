@@ -1,5 +1,9 @@
-import { resolveBorderColor } from '@cinee/core';
+import { darken, lighten, resolveBorderColor } from '@cinee/core';
 import type { Task } from '@cinee/core';
+
+/** Liquid Glass 背景实时模糊滤镜（全局共用） */
+export const LIQUID_BLUR_DEF =
+  '<filter id="lg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>';
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -37,6 +41,27 @@ export function barDefs(t: Task): string {
   if (f.type === 'refract') {
     return `<linearGradient id="s-${t.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.7"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.05"/><stop offset="0.65" stop-color="#fff" stop-opacity="0.15"/><stop offset="1" stop-color="#fff" stop-opacity="0.5"/></linearGradient>`;
   }
+  if (f.type === 'aqua') {
+    return (
+      `<linearGradient id="aq-${t.id}" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="${lighten(t.color, 0.55)}"/>` +
+      `<stop offset="0.48" stop-color="${lighten(t.color, 0.12)}"/>` +
+      `<stop offset="0.52" stop-color="${t.color}"/>` +
+      `<stop offset="1" stop-color="${lighten(t.color, 0.45)}"/>` +
+      `</linearGradient>` +
+      `<linearGradient id="aqs-${t.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>`
+    );
+  }
+  if (f.type === 'liquid') {
+    return (
+      `<linearGradient id="lgr-${t.id}" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="#fff" stop-opacity="0.9"/>` +
+      `<stop offset="0.5" stop-color="${lighten(t.color, 0.5)}" stop-opacity="0.35"/>` +
+      `<stop offset="1" stop-color="#fff" stop-opacity="0.8"/>` +
+      `</linearGradient>` +
+      `<linearGradient id="lgs-${t.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.18"/></linearGradient>`
+    );
+  }
   return '';
 }
 
@@ -72,6 +97,23 @@ export function barBody(
   } else if (f.type === 'refract') {
     parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.25"${border}/>`);
     parts.push(`<rect ${base} fill="url(#s-${t.id})"/>`);
+  } else if (f.type === 'aqua') {
+    const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
+    parts.push(`<rect ${base} fill="url(#aq-${t.id})"${rim}/>`);
+    const shineH = g.h * 0.46;
+    parts.push(
+      `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${shineH}" rx="${Math.min(rx, shineH / 2)}" fill="url(#aqs-${t.id})"/>`,
+    );
+    parts.push(
+      `<rect x="${g.x + 1.5}" y="${g.y + g.h * 0.72}" width="${Math.max(0, g.w - 3)}" height="${g.h * 0.24}" rx="${Math.min(rx, g.h * 0.12)}" fill="#fff" opacity="0.15"/>`,
+    );
+  } else if (f.type === 'liquid') {
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.5"${border}/>`);
+    parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
+    parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="1.5"/>`);
+    parts.push(
+      `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${Math.max(0, g.h - 3)}" rx="${Math.max(0, rx - 1.5)}" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="1"/>`,
+    );
   } else {
     parts.push(`<rect ${base} fill="${t.color}"${border}/>`);
   }

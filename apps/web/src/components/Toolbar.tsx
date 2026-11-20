@@ -10,6 +10,7 @@ import { isTauri, openTextFile, saveTextFile } from '../desktop';
 import { log } from '../logger';
 import { Icon } from './Icon';
 import Logo from './Logo';
+import { Modal, Switch } from './Modal';
 
 export type ModalKind = 'settings' | 'help' | 'changelog';
 
@@ -39,6 +40,8 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
   const t = useT();
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportFmt, setExportFmt] = useState<'png' | 'jpg' | 'pdf' | null>(null);
+  const [showToday, setShowToday] = useState(true);
   const exportRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const sortTimer = useRef<number | undefined>(undefined);
@@ -117,6 +120,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           lang: s.lang,
           theme: resolveTheme(s.theme),
           showRowLines: s.showRowLines,
+          showToday,
         });
       }
     } catch (err) {
@@ -155,6 +159,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
   };
 
   return (
+    <>
     <header className="toolbar">
       <div className="brand">
         <Logo size={26} />
@@ -205,9 +210,9 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           </button>
           {exportOpen && (
             <div className="menu">
-              <button onClick={() => void doExport('png')}>{t('exportPNG')}</button>
-              <button onClick={() => void doExport('jpg')}>{t('exportJPG')}</button>
-              <button onClick={() => void doExport('pdf')}>{t('exportPDF')}</button>
+              <button onClick={() => { setExportOpen(false); setExportFmt('png'); }}>{t('exportPNG')}</button>
+              <button onClick={() => { setExportOpen(false); setExportFmt('jpg'); }}>{t('exportJPG')}</button>
+              <button onClick={() => { setExportOpen(false); setExportFmt('pdf'); }}>{t('exportPDF')}</button>
               <button onClick={() => void doExport('json')}>{t('exportJSON')}</button>
             </div>
           )}
@@ -238,5 +243,27 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
         </button>
       </div>
     </header>
+    {exportFmt && (
+      <Modal title={t('exportOptions')} onClose={() => setExportFmt(null)} width={380}>
+        <div className="srow">
+          <span>{t('showTodayLine')}</span>
+          <Switch on={showToday} onChange={setShowToday} />
+        </div>
+        <div className="modal-actions">
+          <button className="tbtn" onClick={() => setExportFmt(null)}>{t('cancel')}</button>
+          <button
+            className="tbtn primary"
+            onClick={() => {
+              const f = exportFmt;
+              setExportFmt(null);
+              void doExport(f);
+            }}
+          >
+            <Icon name="download" size={14} /> {t('confirmExport')}
+          </button>
+        </div>
+      </Modal>
+    )}
+    </>
   );
 }

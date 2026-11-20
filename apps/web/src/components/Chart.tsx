@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs } from '../fill';
+import { barBody, barDefs, LIQUID_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -251,22 +251,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     addTask(gid, xToISO(x, originISO, pxPerDay));
   }
 
-  return (
-    <svg
-      ref={svgRef}
-      className={'chart' + (spaceHeld ? ' pan-mode' : '')}
-      width={width}
-      height={height}
-      onPointerDown={bgPointerDown}
-      onPointerMove={bgPointerMove}
-      onPointerUp={bgPointerUp}
-      onDoubleClick={doubleClick}
-    >
-      <defs
-        dangerouslySetInnerHTML={{
-          __html: rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join(''),
-        }}
-      />
+  const liquidRows = rows.filter(
+    (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
+  );
+  const background = (
+    <>
       {rows.map((r) =>
         r.type === 'group' ? (
           <rect key={'g' + r.group.id} x={0} y={r.y} width={width} height={r.h} style={{ fill: 'var(--bg-soft)' }} />
@@ -282,6 +271,43 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         rows.map((r) => (
           <line key={'h' + r.y} x1={0} y1={r.y + r.h} x2={width} y2={r.y + r.h} style={{ stroke: 'var(--rowline)' }} />
         ))}
+    </>
+  );
+
+  return (
+    <svg
+      ref={svgRef}
+      className={'chart' + (spaceHeld ? ' pan-mode' : '')}
+      width={width}
+      height={height}
+      onPointerDown={bgPointerDown}
+      onPointerMove={bgPointerMove}
+      onPointerUp={bgPointerUp}
+      onDoubleClick={doubleClick}
+    >
+      <defs
+        dangerouslySetInnerHTML={{
+          __html:
+            rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('') +
+            LIQUID_BLUR_DEF +
+            (liquidRows.length
+              ? `<clipPath id="lg-clip">${liquidRows
+                  .map((r) => {
+                    const x = dateToX(r.task.start, originISO, pxPerDay);
+                    const w = taskDurationDays(r.task) * pxPerDay;
+                    const y = r.y + (r.h - barH) / 2;
+                    return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}"/>`;
+                  })
+                  .join('')}</clipPath>`
+              : ''),
+        }}
+      />
+      {background}
+      {liquidRows.length > 0 && (
+        <g clipPath="url(#lg-clip)" filter="url(#lg-blur)">
+          {background}
+        </g>
+      )}
       {todayX >= 0 && todayX <= width && (
         <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
       )}

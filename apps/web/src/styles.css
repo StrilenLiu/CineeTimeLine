@@ -444,6 +444,10 @@ body {
 }
 .modal-head h2 { margin: 0; font-size: 14px; }
 .modal-body { padding: 14px 16px; overflow-y: auto; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.modal-actions .tbtn { border-color: var(--border); }
+.tbtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+[data-theme='dark'] .tbtn.primary { color: #1b1d20; }
 
 .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
 .tabs button {

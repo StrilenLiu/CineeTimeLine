@@ -1,7 +1,7 @@
 import { addDaysISO, diffDays, todayISO } from './time';
 
 export type GradDir = 'lr' | 'tb' | 'd1' | 'd2';
-export type FillType = 'solid' | 'gradient' | 'frosted' | 'refract';
+export type FillType = 'solid' | 'gradient' | 'frosted' | 'refract' | 'aqua' | 'liquid';
 
 export interface FillStyle {
   type: FillType;
