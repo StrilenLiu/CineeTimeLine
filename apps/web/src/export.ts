@@ -133,7 +133,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       continue;
     }
     parts.push(
-      `<g transform="${tf}"${glassAttr} clip-path="url(#lgbody-${r.task.id})"><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
+      `<g transform="${tf}"${glassAttr} clip-path="url(#lgbody-${r.task.id})">${bgFills.join('')}</g>`,
     );
     parts.push(
       `<g transform="${tf}"${glassAttr} clip-path="url(#lgring-${r.task.id})"><g transform="translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,

@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.13.0',
+      date: '2026-11-21',
+      items: [
+        '水色果冻缝隙再减半(1~2px)，高光底边胶囊弧不被切割、切线平顺',
+        '液态玻璃折射无论捕捉与否都实时：垂直拖动掠过元素即时看到折射',
+        '折射科学化：中心不放大保持清透，扭曲集中在边缘(rim)',
+      ],
+    },
+    {
       version: '0.12.0',
       date: '2026-11-21',
       items: [
@@ -164,6 +173,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.13.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua gap halved again (1-2px); highlight bottom capsule arc uncut, tangent-smooth',
+        'Liquid Glass refraction live with or without snap: vertical drag over elements shows it instantly',
+        'Scientific refraction: center unmagnified/clear, warp concentrated at the rim',
+      ],
+    },
     {
       version: '0.12.0',
       date: '2026-11-21',

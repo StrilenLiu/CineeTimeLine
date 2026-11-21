@@ -133,9 +133,9 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     const d = dragRef.current;
     if (!d) return;
     const dxPx = e.clientX - d.x0;
-    if (d.mode === 'move' && !dragSnap) {
+    if (d.mode === 'move') {
       const dyPx = e.clientY - d.y0;
-      const vert = Math.abs(dyPx) > 12 && !d.multi && !d.srcAuto;
+      const vert = Math.abs(dyPx) > 8 && !d.multi && !d.srcAuto;
       d.vert = vert;
       let pointerY: number | null = null;
       if (vert) {
@@ -162,21 +162,29 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           }
         }
       }
-      d.freeDx = dxPx;
-      setFreeDrag({ ids: d.multi ? selectedIds : [d.taskId], dx: dxPx, pointerY });
+      const ids = d.multi ? selectedIds : [d.taskId];
+      if (!dragSnap) {
+        d.freeDx = dxPx;
+        setFreeDrag({ ids, dx: dxPx, pointerY });
+        return;
+      }
+      const dxDays = Math.round(dxPx / pxPerDay);
+      if (dxDays !== d.lastDays) {
+        d.lastDays = dxDays;
+        if (d.multi) {
+          shiftTasks(selectedIds, dxDays - d.shifted);
+          d.shifted = dxDays;
+        } else {
+          updateTasks([d.taskId], { start: addDaysISO(d.origStart, dxDays), end: addDaysISO(d.origEnd, dxDays) });
+        }
+      }
+      setFreeDrag({ ids, dx: 0, pointerY });
       return;
     }
     const dxDays = Math.round(dxPx / pxPerDay);
     if (dxDays === d.lastDays) return;
     d.lastDays = dxDays;
-    if (d.mode === 'move') {
-      if (d.multi) {
-        shiftTasks(selectedIds, dxDays - d.shifted);
-        d.shifted = dxDays;
-      } else {
-        updateTasks([d.taskId], { start: addDaysISO(d.origStart, dxDays), end: addDaysISO(d.origEnd, dxDays) });
-      }
-    } else if (d.mode === 'l') {
+    if (d.mode === 'l') {
       const ns = addDaysISO(d.origStart, dxDays);
       updateTasks([d.taskId], { start: diffDays(ns, d.origEnd) <= 0 ? ns : d.origEnd });
     } else {
@@ -214,10 +222,12 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         else updateTasks([d.taskId], { start: addDaysISO(d.origStart, days), end: addDaysISO(d.origEnd, days) });
         d.lastDays = days;
       }
+    }
+    if (d.mode === 'move') {
       setFreeDrag(null);
-      if (d.vert) {
+      if (d.vert || dragSnap) {
         endBatch(true);
-        log('自由移动并实时预览排列');
+        if (d.lastDays !== 0 || d.vert) log('调整任务时间/排列');
         return;
       }
     }
@@ -458,9 +468,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         }
         return (
           <g key={'lg' + r.task.id} transform={tf} style={glassStyle}>
-            <g clipPath={`url(#lgbody-${r.task.id})`}>
-              <g transform={`translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})`}>{bgFills}</g>
-            </g>
+            <g clipPath={`url(#lgbody-${r.task.id})`}>{bgFills}</g>
             <g clipPath={`url(#lgring-${r.task.id})`}>
               <g transform={`translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})`}>{bgFills}</g>
             </g>

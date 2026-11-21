@@ -118,15 +118,17 @@ export function barBody(
     parts.push(`<clipPath id="aqc-${t.id}"><rect ${base}/></clipPath>`);
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
-    const mx = Math.max(2, Math.min(4, g.h * 0.12));
+    const mx = Math.max(1, Math.min(2, g.h * 0.06));
     const sh = g.h * 0.26;
     const sx = g.x + mx;
     const sy = g.y + mx;
     const sw = Math.max(0, g.w - 2 * mx);
-    // 顶部同心内缩裁剪 + 胶囊条底（切线平顺衔接）；方形条时底为方
-    parts.push(
-      `<clipPath id="aqin-${t.id}"><rect x="${sx}" y="${sy}" width="${sw}" height="${Math.max(0, g.h - 2 * mx)}" rx="${Math.max(0, rx - mx)}"/></clipPath>`,
-    );
+    // 裁剪仅顶部同心圆角、侧边垂直向下延伸 → 不切割高光底部胶囊弧（切线平顺）
+    const rt = Math.max(0, Math.min(rx - mx, sw / 2));
+    const clip =
+      `M${sx + rt} ${sy} H${sx + sw - rt} A${rt} ${rt} 0 0 1 ${sx + sw} ${sy + rt} ` +
+      `V${sy + g.h} H${sx} V${sy + rt} A${rt} ${rt} 0 0 1 ${sx + rt} ${sy} Z`;
+    parts.push(`<clipPath id="aqin-${t.id}"><path d="${clip}"/></clipPath>`);
     const shineRx = rx > 0 ? sh / 2 : 1;
     parts.push(
       `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="${shineRx}" fill="url(#aqs-${t.id})" clip-path="url(#aqin-${t.id})"/>`,
@@ -167,8 +169,9 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
     if (x < g.x || x > g.x + g.w) continue;
     const t = (x - cx) / (g.w / 2);
     const o = bv * t * t * t;
+    // 折射集中在上下边缘（rim），中段保持直
     out.push(
-      `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h * 0.25} ${x + o} ${g.y + g.h * 0.75} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
+      `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h * 0.15} ${x} ${g.y + g.h * 0.35} ${x} ${g.y + g.h * 0.5} C${x} ${g.y + g.h * 0.65} ${x + o} ${g.y + g.h * 0.85} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
     );
   }
   for (const y of ys) {
@@ -176,7 +179,7 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
     const u = (y - cy) / (g.h / 2);
     const o = bh * u * u * u;
     out.push(
-      `<path d="M${g.x} ${y} C${g.x + g.w * 0.25} ${y + o} ${g.x + g.w * 0.75} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
+      `<path d="M${g.x} ${y} C${g.x + g.w * 0.15} ${y + o} ${g.x + g.w * 0.35} ${y} ${g.x + g.w * 0.5} ${y} C${g.x + g.w * 0.65} ${y} ${g.x + g.w * 0.85} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
     );
   }
   return out.join('');
