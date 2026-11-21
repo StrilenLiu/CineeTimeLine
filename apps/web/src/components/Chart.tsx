@@ -22,6 +22,10 @@ interface DragState {
   multi: boolean;
   shifted: number;
   freeDx: number;
+  y0: number;
+  vert: boolean;
+  srcAuto: boolean;
+  lastKey: string;
 }
 
 interface Marquee {
@@ -67,11 +71,17 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const panRef = useRef<{ x0: number; y0: number; sl: number; st: number; moved: boolean } | null>(null);
   const marqueeRef = useRef<Marquee | null>(null);
   const [marquee, setMarquee] = useState<Marquee | null>(null);
-  const [freeDrag, setFreeDrag] = useState<{ ids: string[]; dx: number } | null>(null);
+  const [freeDrag, setFreeDrag] = useState<{ ids: string[]; dx: number; pointerY: number | null } | null>(null);
 
   const barH = barHeight(rowHeight);
   const selectedSet = new Set(selectedIds);
   const todayX = dateToX(todayISO(), originISO, pxPerDay) + pxPerDay / 2;
+
+  const freeOff = (id: string, ry: number, rh: number) => {
+    if (!freeDrag || !freeDrag.ids.includes(id)) return { dx: 0, dy: 0 };
+    const dy = freeDrag.pointerY != null ? freeDrag.pointerY - (ry + rh / 2) : 0;
+    return { dx: freeDrag.dx, dy };
+  };
 
   function chartPoint(e: { clientX: number; clientY: number }) {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -97,7 +107,21 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     const localX = x - barX;
     const mode = localX < HANDLE ? 'l' : localX > barW - HANDLE ? 'r' : 'move';
     beginBatch();
-    dragRef.current = { mode, taskId: task.id, x0: e.clientX, origStart: task.start, origEnd: task.end, lastDays: 0, multi: multi && mode === 'move', shifted: 0, freeDx: 0 };
+    dragRef.current = {
+      mode,
+      taskId: task.id,
+      x0: e.clientX,
+      y0: e.clientY,
+      origStart: task.start,
+      origEnd: task.end,
+      lastDays: 0,
+      multi: multi && mode === 'move',
+      shifted: 0,
+      freeDx: 0,
+      vert: false,
+      srcAuto: !!groups.find((g) => g.id === task.groupId)?.autoSort,
+      lastKey: '',
+    };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -110,8 +134,36 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     if (!d) return;
     const dxPx = e.clientX - d.x0;
     if (d.mode === 'move' && !dragSnap) {
+      const dyPx = e.clientY - d.y0;
+      const vert = Math.abs(dyPx) > 12 && !d.multi && !d.srcAuto;
+      d.vert = vert;
+      let pointerY: number | null = null;
+      if (vert) {
+        const { y } = chartPoint(e);
+        pointerY = y;
+        const others = rows.filter(
+          (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.id !== d.taskId,
+        );
+        let idx = others.length;
+        for (let i = 0; i < others.length; i++) {
+          if (y < others[i].y + others[i].h / 2) {
+            idx = i;
+            break;
+          }
+        }
+        const target = others[idx];
+        const gid = target ? target.task.groupId : groups[groups.length - 1]?.id;
+        const before = target ? target.task.id : null;
+        if (gid) {
+          const key = `${gid}:${before ?? 'end'}`;
+          if (key !== d.lastKey) {
+            d.lastKey = key;
+            reorderTask(d.taskId, gid, before);
+          }
+        }
+      }
       d.freeDx = dxPx;
-      setFreeDrag({ ids: d.multi ? selectedIds : [d.taskId], dx: dxPx });
+      setFreeDrag({ ids: d.multi ? selectedIds : [d.taskId], dx: dxPx, pointerY });
       return;
     }
     const dxDays = Math.round(dxPx / pxPerDay);
@@ -163,6 +215,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         d.lastDays = days;
       }
       setFreeDrag(null);
+      if (d.vert) {
+        endBatch(true);
+        log('自由移动并实时预览排列');
+        return;
+      }
     }
     if (d.mode !== 'move' || d.multi) {
       endBatch(true);
@@ -321,10 +378,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             (holeRows.length
               ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/>${holeRows
                   .map((r) => {
-                    const fdx = freeDrag && freeDrag.ids.includes(r.task.id) ? freeDrag.dx : 0;
-                    const x = dateToX(r.task.start, originISO, pxPerDay) + fdx;
+                    const off = freeOff(r.task.id, r.y, r.h);
+                    const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
                     const w = taskDurationDays(r.task) * pxPerDay;
-                    const y = r.y + (r.h - barH) / 2;
+                    const y = r.y + (r.h - barH) / 2 + off.dy;
                     return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}" fill="#000"/>`;
                   })
                   .join('')}</mask>`
@@ -346,13 +403,14 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const y = r.y + (r.h - barH) / 2;
         const selected = selectedSet.has(task.id);
         const inside = w >= 90;
+        const off = freeOff(task.id, r.y, r.h);
         const label = task.name.length > 24 ? task.name.slice(0, 23) + '…' : task.name;
         const rx = (task.radius * barH) / 2;
         return (
           <g
             key={task.id}
             className={'task-bar' + (selected ? ' selected' : '')}
-            transform={freeDrag && freeDrag.ids.includes(task.id) ? `translate(${freeDrag.dx} 0)` : undefined}
+            transform={off.dx !== 0 || off.dy !== 0 ? `translate(${off.dx} ${off.dy})` : undefined}
             onPointerDown={(e) => barPointerDown(e, task)}
             onPointerMove={barPointerMove}
             onPointerUp={(e) => barPointerUp(e, task)}
@@ -382,36 +440,31 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         );
       })}
       {holeRows.map((r) => {
-        const dx = freeDrag && freeDrag.ids.includes(r.task.id) ? freeDrag.dx : 0;
+        const off = freeOff(r.task.id, r.y, r.h);
         const x = dateToX(r.task.start, originISO, pxPerDay);
         const w = taskDurationDays(r.task) * pxPerDay;
         const y = r.y + (r.h - barH) / 2;
         const cx = x + w / 2;
         const cy = y + barH / 2;
         const glassStyle = { mixBlendMode: 'overlay', opacity: 0.35, pointerEvents: 'none' } as const;
+        const tf = `translate(${off.dx} ${off.dy})`;
         if (r.task.fill.type === 'frosted') {
           return (
-            <g
-              key={'fr' + r.task.id}
-              transform={`translate(${dx} 0)`}
-              style={glassStyle}
-              clipPath={`url(#fr-${r.task.id})`}
-              filter="url(#fr-blur)"
-            >
+            <g key={'fr' + r.task.id} transform={tf} style={glassStyle} clipPath={`url(#fr-${r.task.id})`} filter="url(#fr-blur)">
               {bgFills}
               {bgLines}
             </g>
           );
         }
         return (
-          <g key={'lg' + r.task.id} transform={`translate(${dx} 0)`} style={glassStyle}>
-            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-blur)">
+          <g key={'lg' + r.task.id} transform={tf} style={glassStyle}>
+            <g clipPath={`url(#lgbody-${r.task.id})`}>
               <g transform={`translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})`}>{bgFills}</g>
             </g>
-            <g clipPath={`url(#lgring-${r.task.id})`} filter="url(#lg-edge-blur)">
+            <g clipPath={`url(#lgring-${r.task.id})`}>
               <g transform={`translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})`}>{bgFills}</g>
             </g>
-            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-edge-blur)">
+            <g clipPath={`url(#lgbody-${r.task.id})`}>
               <g
                 dangerouslySetInnerHTML={{
                   __html: lensedGrid(

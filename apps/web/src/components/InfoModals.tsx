@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.12.0',
+      date: '2026-11-21',
+      items: [
+        '水色果冻高光底边改胶囊切线平顺衔接，顶/侧缝隙统一更小',
+        '液态玻璃去除模糊（模糊仅磨砂保留），折射清晰实时',
+        '无捕捉时垂直拖动超阈值=实时自由移动+实时预览插位排列',
+      ],
+    },
+    {
       version: '0.11.0',
       date: '2026-11-21',
       items: [
@@ -155,6 +164,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.12.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua highlight bottom uses tangent-continuous capsule curve; uniform smaller top/side gap',
+        'Liquid Glass blur removed (blur only in Frosted); crisp real-time refraction',
+        'With snap off, vertical drag past threshold = free move + live insertion-order preview',
+      ],
+    },
     {
       version: '0.11.0',
       date: '2026-11-21',

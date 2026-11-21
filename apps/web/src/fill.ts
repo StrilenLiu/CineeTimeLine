@@ -118,18 +118,19 @@ export function barBody(
     parts.push(`<clipPath id="aqc-${t.id}"><rect ${base}/></clipPath>`);
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
-    const mx = Math.max(3, Math.min(6, g.h * 0.18));
+    const mx = Math.max(2, Math.min(4, g.h * 0.12));
     const sh = g.h * 0.26;
-    const rt = Math.max(0, Math.min(rx - mx, sh));
-    const rb = (rx / (g.h / 2)) * (sh / 2);
     const sx = g.x + mx;
     const sy = g.y + mx;
     const sw = Math.max(0, g.w - 2 * mx);
-    const shine =
-      `M${sx + rt} ${sy} H${sx + sw - rt} A${rt} ${rt} 0 0 1 ${sx + sw} ${sy + rt} ` +
-      `V${sy + sh - rb} A${rb} ${rb} 0 0 1 ${sx + sw - rb} ${sy + sh} ` +
-      `H${sx + rb} A${rb} ${rb} 0 0 1 ${sx} ${sy + sh - rb} V${sy + rt} A${rt} ${rt} 0 0 1 ${sx + rt} ${sy} Z`;
-    parts.push(`<path d="${shine}" fill="url(#aqs-${t.id})" clip-path="url(#aqc-${t.id})"/>`);
+    // 顶部同心内缩裁剪 + 胶囊条底（切线平顺衔接）；方形条时底为方
+    parts.push(
+      `<clipPath id="aqin-${t.id}"><rect x="${sx}" y="${sy}" width="${sw}" height="${Math.max(0, g.h - 2 * mx)}" rx="${Math.max(0, rx - mx)}"/></clipPath>`,
+    );
+    const shineRx = rx > 0 ? sh / 2 : 1;
+    parts.push(
+      `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="${shineRx}" fill="url(#aqs-${t.id})" clip-path="url(#aqin-${t.id})"/>`,
+    );
   } else if (f.type === 'liquid') {
     // 折射环（外减内）与中心模糊区 clip；背景放大/模糊层由 Chart/导出渲染
     const inner = roundedRectPath(g.x + 2, g.y + 2, Math.max(0, g.w - 4), Math.max(0, g.h - 4), Math.max(0, rx - 2));
