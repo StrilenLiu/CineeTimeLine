@@ -33,6 +33,7 @@ export interface Settings {
   showRowLines: boolean;
   sidebarWidth: number;
   bindings: Record<BindingAction, string>;
+  dragSnap: boolean;
 }
 
 const KEY = 'cinee.settings.v1';
@@ -44,6 +45,7 @@ const DEFAULTS: Settings = {
   showRowLines: false,
   sidebarWidth: 260,
   bindings: { ...DEFAULT_BINDINGS },
+  dragSnap: true,
 };
 
 function load(): Settings {
@@ -78,8 +80,8 @@ useSettings.subscribe((s) => {
   clearTimeout(timer);
   timer = setTimeout(() => {
     try {
-      const { lang, theme, rowHeight, showRowLines, sidebarWidth, bindings } = s;
-      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth, bindings }));
+      const { lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap } = s;
+      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap }));
     } catch {
       // 存储失败不影响使用
     }

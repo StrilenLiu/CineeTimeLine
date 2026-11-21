@@ -21,6 +21,7 @@ interface DragState {
   lastDays: number;
   multi: boolean;
   shifted: number;
+  freeDx: number;
 }
 
 interface Marquee {
@@ -58,6 +59,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const rowHeight = useSettings((s) => s.rowHeight);
   const showRowLines = useSettings((s) => s.showRowLines);
   const theme = resolveTheme(useSettings((s) => s.theme));
+  const dragSnap = useSettings((s) => s.dragSnap);
   const t = useT();
 
   const svgRef = useRef<SVGSVGElement>(null);
@@ -65,6 +67,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const panRef = useRef<{ x0: number; y0: number; sl: number; st: number; moved: boolean } | null>(null);
   const marqueeRef = useRef<Marquee | null>(null);
   const [marquee, setMarquee] = useState<Marquee | null>(null);
+  const [freeDrag, setFreeDrag] = useState<{ ids: string[]; dx: number } | null>(null);
 
   const barH = barHeight(rowHeight);
   const selectedSet = new Set(selectedIds);
@@ -94,7 +97,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     const localX = x - barX;
     const mode = localX < HANDLE ? 'l' : localX > barW - HANDLE ? 'r' : 'move';
     beginBatch();
-    dragRef.current = { mode, taskId: task.id, x0: e.clientX, origStart: task.start, origEnd: task.end, lastDays: 0, multi: multi && mode === 'move', shifted: 0 };
+    dragRef.current = { mode, taskId: task.id, x0: e.clientX, origStart: task.start, origEnd: task.end, lastDays: 0, multi: multi && mode === 'move', shifted: 0, freeDx: 0 };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -105,7 +108,13 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   function barPointerMove(e: RPointerEvent<SVGGElement>) {
     const d = dragRef.current;
     if (!d) return;
-    const dxDays = Math.round((e.clientX - d.x0) / pxPerDay);
+    const dxPx = e.clientX - d.x0;
+    if (d.mode === 'move' && !dragSnap) {
+      d.freeDx = dxPx;
+      setFreeDrag({ ids: d.multi ? selectedIds : [d.taskId], dx: dxPx });
+      return;
+    }
+    const dxDays = Math.round(dxPx / pxPerDay);
     if (dxDays === d.lastDays) return;
     d.lastDays = dxDays;
     if (d.mode === 'move') {
@@ -146,6 +155,15 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     const d = dragRef.current;
     dragRef.current = null;
     if (!d) return;
+    if (d.mode === 'move' && !dragSnap) {
+      const days = Math.round(d.freeDx / pxPerDay);
+      if (days !== 0) {
+        if (d.multi) shiftTasks(selectedIds, days);
+        else updateTasks([d.taskId], { start: addDaysISO(d.origStart, days), end: addDaysISO(d.origEnd, days) });
+        d.lastDays = days;
+      }
+      setFreeDrag(null);
+    }
     if (d.mode !== 'move' || d.multi) {
       endBatch(true);
       if (d.lastDays !== 0) log(`调整 ${d.multi ? selectedIds.length : 1} 个任务时间`);
@@ -303,10 +321,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         return (
           <g key={'lg' + r.task.id}>
             <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-blur)">
-              {background}
+              <g transform={`translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})`}>{background}</g>
             </g>
             <g clipPath={`url(#lgring-${r.task.id})`} filter="url(#lg-edge-blur)">
-              <g transform={`translate(${cx} ${cy}) scale(1.25) translate(${-cx} ${-cy})`}>{background}</g>
+              <g transform={`translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})`}>{background}</g>
             </g>
           </g>
         );
@@ -328,6 +346,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           <g
             key={task.id}
             className={'task-bar' + (selected ? ' selected' : '')}
+            transform={freeDrag && freeDrag.ids.includes(task.id) ? `translate(${freeDrag.dx} 0)` : undefined}
             onPointerDown={(e) => barPointerDown(e, task)}
             onPointerMove={barPointerMove}
             onPointerUp={(e) => barPointerUp(e, task)}

@@ -80,6 +80,10 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
             <span>{t('rowLines')}</span>
             <Switch on={s.showRowLines} onChange={(v) => s.set({ showRowLines: v })} />
           </div>
+          <div className="srow">
+            <span>{t('dragSnap')}</span>
+            <Switch on={s.dragSnap} onChange={(v) => s.set({ dragSnap: v })} />
+          </div>
         </div>
       )}
       {tab === 'shortcuts' && (

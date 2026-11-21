@@ -16,9 +16,9 @@ export function textOn(hex: string): string {
 
 /** Liquid Glass 中心背景模糊 / 边缘折射轻微模糊 */
 export const LIQUID_BLUR_DEF =
-  '<filter id="lg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>';
+  '<filter id="lg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>';
 export const LIQUID_EDGE_BLUR_DEF =
-  '<filter id="lg-edge-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.6"/></filter>';
+  '<filter id="lg-edge-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.5"/></filter>';
 
 const GRAD_COORD: Record<string, [number, number, number, number]> = {
   lr: [0, 0, 1, 0],
@@ -112,21 +112,22 @@ export function barBody(
     parts.push(`<clipPath id="aqc-${t.id}"><rect ${base}/></clipPath>`);
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})"${rim}/>`);
-    const mx = Math.max(2, g.h * 0.16);
-    const top = g.h * 0.1;
+    const mx = Math.max(1.5, g.h * 0.12);
     const sh = g.h * 0.4;
+    const shineRx = Math.min(sh / 2, Math.max(1, rx - mx));
     parts.push(
-      `<rect x="${g.x + mx}" y="${g.y + top}" width="${Math.max(0, g.w - 2 * mx)}" height="${sh}" rx="${sh / 2}" fill="url(#aqs-${t.id})" clip-path="url(#aqc-${t.id})"/>`,
+      `<rect x="${g.x + mx}" y="${g.y + mx}" width="${Math.max(0, g.w - 2 * mx)}" height="${sh}" rx="${shineRx}" fill="url(#aqs-${t.id})" clip-path="url(#aqc-${t.id})"/>`,
     );
   } else if (f.type === 'liquid') {
     // 折射环（外减内）与中心模糊区 clip；背景放大/模糊层由 Chart/导出渲染
     const inner = roundedRectPath(g.x + 2, g.y + 2, Math.max(0, g.w - 4), Math.max(0, g.h - 4), Math.max(0, rx - 2));
+    const ringInner = roundedRectPath(g.x + 3, g.y + 3, Math.max(0, g.w - 6), Math.max(0, g.h - 6), Math.max(0, rx - 3));
     const outer = roundedRectPath(g.x, g.y, g.w, g.h, rx);
     parts.push(`<clipPath id="lgbody-${t.id}"><path d="${inner}"/></clipPath>`);
-    parts.push(`<clipPath id="lgring-${t.id}"><path d="${outer} ${inner}" clip-rule="evenodd"/></clipPath>`);
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.45"${border}/>`);
+    parts.push(`<clipPath id="lgring-${t.id}"><path d="${outer} ${ringInner}" clip-rule="evenodd"/></clipPath>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.5"${border}/>`);
     parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
-    parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="1.5"/>`);
+    parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="2"/>`);
     parts.push(
       `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${Math.max(0, g.h - 3)}" rx="${Math.max(0, rx - 1.5)}" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="1"/>`,
     );

@@ -109,9 +109,11 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const y = r.y + (r.h - barH) / 2;
     const cx = x + w / 2;
     const cy = y + barH / 2;
-    parts.push(`<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)">${bg.join('')}</g>`);
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(1.25) translate(${-cx} ${-cy})">${bg.join('')}</g></g>`,
+      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)"><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${bg.join('')}</g></g>`,
+    );
+    parts.push(
+      `<g transform="${tf}" clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})">${bg.join('')}</g></g>`,
     );
   }
   parts.push(`<g transform="${tf}">${fg.join('')}</g>`);

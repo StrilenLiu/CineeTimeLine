@@ -39,6 +39,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.7.0',
+      date: '2026-11-21',
+      items: [
+        '水色果冻高光随圆角自适应：形状与缝隙随 radius 变化',
+        '设置新增「拖动捕捉」开关：关闭时自由移动、松开才吸附到日期',
+        '中文 Aqua→水色果冻',
+        '液态玻璃折射加强：中心放大模糊 + 边缘更强放大折射 + 更亮 rim',
+      ],
+    },
+    {
       version: '0.6.0',
       date: '2026-11-21',
       items: [
@@ -108,6 +118,16 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.7.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua highlight adapts to corner radius: shape and gap follow the radius slider',
+        'New Drag Snap setting: off = free movement, snaps to date on release',
+        'Chinese Aqua→水色果冻',
+        'Liquid Glass refraction strengthened: magnified blurred center + stronger edge lensing + brighter rim',
+      ],
+    },
     {
       version: '0.6.0',
       date: '2026-11-21',
