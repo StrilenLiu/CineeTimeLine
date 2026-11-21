@@ -118,6 +118,8 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${LIQUID_BLUR_DEF}${LIQUID_EDGE_BLUR_DEF}${FROST_BLUR_DEF}${hole}</defs>`,
   );
   parts.push(`<g transform="${tf}"${holeRows.length ? ' mask="url(#lg-hole)"' : ''}>${bgFills.join('')}${bgLines.join('')}</g>`);
+  parts.push(`<g transform="${tf}">${fg.join('')}</g>`);
+  const glassAttr = ' style="mix-blend-mode:overlay" opacity="0.35"';
   for (const r of holeRows) {
     const x = dateToX(r.task.start, origin, o.pxPerDay);
     const w = taskDurationDays(r.task) * o.pxPerDay;
@@ -126,18 +128,18 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const cy = y + barH / 2;
     if (r.task.fill.type === 'frosted') {
       parts.push(
-        `<g transform="${tf}" clip-path="url(#fr-${r.task.id})" filter="url(#fr-blur)">${bgFills.join('')}${bgLines.join('')}</g>`,
+        `<g transform="${tf}"${glassAttr} clip-path="url(#fr-${r.task.id})" filter="url(#fr-blur)">${bgFills.join('')}${bgLines.join('')}</g>`,
       );
       continue;
     }
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)"><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
+      `<g transform="${tf}"${glassAttr} clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)"><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
     );
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
+      `<g transform="${tf}"${glassAttr} clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
     );
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-edge-blur)">${lensedGrid(
+      `<g transform="${tf}"${glassAttr} clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-edge-blur)">${lensedGrid(
         { x, y, w, h: barH },
         [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
         rows.map((rr) => rr.y + rr.h),
@@ -145,7 +147,6 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       )}</g>`,
     );
   }
-  parts.push(`<g transform="${tf}">${fg.join('')}</g>`);
 
   // 表头
   const head: string[] = [];

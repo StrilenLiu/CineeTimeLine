@@ -321,7 +321,8 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             (holeRows.length
               ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/>${holeRows
                   .map((r) => {
-                    const x = dateToX(r.task.start, originISO, pxPerDay);
+                    const fdx = freeDrag && freeDrag.ids.includes(r.task.id) ? freeDrag.dx : 0;
+                    const x = dateToX(r.task.start, originISO, pxPerDay) + fdx;
                     const w = taskDurationDays(r.task) * pxPerDay;
                     const y = r.y + (r.h - barH) / 2;
                     return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}" fill="#000"/>`;
@@ -334,43 +335,6 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         {bgFills}
         {bgLines}
       </g>
-      {holeRows.map((r) => {
-        const x = dateToX(r.task.start, originISO, pxPerDay);
-        const w = taskDurationDays(r.task) * pxPerDay;
-        const y = r.y + (r.h - barH) / 2;
-        const cx = x + w / 2;
-        const cy = y + barH / 2;
-        if (r.task.fill.type === 'frosted') {
-          return (
-            <g key={'fr' + r.task.id} clipPath={`url(#fr-${r.task.id})`} filter="url(#fr-blur)">
-              {bgFills}
-              {bgLines}
-            </g>
-          );
-        }
-        return (
-          <g key={'lg' + r.task.id}>
-            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-blur)">
-              <g transform={`translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})`}>{bgFills}</g>
-            </g>
-            <g clipPath={`url(#lgring-${r.task.id})`} filter="url(#lg-edge-blur)">
-              <g transform={`translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})`}>{bgFills}</g>
-            </g>
-            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-edge-blur)">
-              <g
-                dangerouslySetInnerHTML={{
-                  __html: lensedGrid(
-                    { x, y, w, h: barH },
-                    [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
-                    rows.map((rr) => rr.y + rr.h),
-                    'var(--grid)',
-                  ),
-                }}
-              />
-            </g>
-          </g>
-        );
-      })}
       {todayX >= 0 && todayX <= width && (
         <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
       )}
@@ -414,6 +378,51 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 pointerEvents="none"
               />
             )}
+          </g>
+        );
+      })}
+      {holeRows.map((r) => {
+        const dx = freeDrag && freeDrag.ids.includes(r.task.id) ? freeDrag.dx : 0;
+        const x = dateToX(r.task.start, originISO, pxPerDay);
+        const w = taskDurationDays(r.task) * pxPerDay;
+        const y = r.y + (r.h - barH) / 2;
+        const cx = x + w / 2;
+        const cy = y + barH / 2;
+        const glassStyle = { mixBlendMode: 'overlay', opacity: 0.35, pointerEvents: 'none' } as const;
+        if (r.task.fill.type === 'frosted') {
+          return (
+            <g
+              key={'fr' + r.task.id}
+              transform={`translate(${dx} 0)`}
+              style={glassStyle}
+              clipPath={`url(#fr-${r.task.id})`}
+              filter="url(#fr-blur)"
+            >
+              {bgFills}
+              {bgLines}
+            </g>
+          );
+        }
+        return (
+          <g key={'lg' + r.task.id} transform={`translate(${dx} 0)`} style={glassStyle}>
+            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-blur)">
+              <g transform={`translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})`}>{bgFills}</g>
+            </g>
+            <g clipPath={`url(#lgring-${r.task.id})`} filter="url(#lg-edge-blur)">
+              <g transform={`translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})`}>{bgFills}</g>
+            </g>
+            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-edge-blur)">
+              <g
+                dangerouslySetInnerHTML={{
+                  __html: lensedGrid(
+                    { x, y, w, h: barH },
+                    [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
+                    rows.map((rr) => rr.y + rr.h),
+                    'var(--grid)',
+                  ),
+                }}
+              />
+            </g>
           </g>
         );
       })}

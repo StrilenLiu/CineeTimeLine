@@ -107,7 +107,7 @@ export function barBody(
     parts.push(`<rect ${base} fill="url(#g-${t.id})" fill-opacity="${op}"${border}/>`);
   } else if (f.type === 'frosted') {
     parts.push(`<clipPath id="fr-${t.id}"><rect ${base}/></clipPath>`);
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${0.5 * op}"${border}/>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#f-${t.id})"/>`);
     parts.push(`<rect ${base} fill="#fff" filter="url(#n-${t.id})" opacity="0.15"/>`);
   } else if (f.type === 'refract') {
@@ -118,10 +118,10 @@ export function barBody(
     parts.push(`<clipPath id="aqc-${t.id}"><rect ${base}/></clipPath>`);
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
-    const mx = Math.max(1, g.h * 0.07);
+    const mx = Math.max(3, Math.min(6, g.h * 0.18));
     const sh = g.h * 0.26;
     const rt = Math.max(0, Math.min(rx - mx, sh));
-    const rb = Math.max(0, Math.min(rx * 0.8, sh / 2));
+    const rb = (rx / (g.h / 2)) * (sh / 2);
     const sx = g.x + mx;
     const sy = g.y + mx;
     const sw = Math.max(0, g.w - 2 * mx);
@@ -137,7 +137,7 @@ export function barBody(
     const outer = roundedRectPath(g.x, g.y, g.w, g.h, rx);
     parts.push(`<clipPath id="lgbody-${t.id}"><path d="${inner}"/></clipPath>`);
     parts.push(`<clipPath id="lgring-${t.id}"><path d="${outer} ${ringInner}" clip-rule="evenodd"/></clipPath>`);
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${0.5 * op}"${border}/>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
     parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="2"/>`);
     parts.push(
@@ -159,8 +159,8 @@ export function barBody(
 export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: string): string {
   const cx = g.x + g.w / 2;
   const cy = g.y + g.h / 2;
-  const bv = Math.min(10, g.w * 0.12);
-  const bh = Math.min(6, g.h * 0.45);
+  const bv = Math.min(14, g.w * 0.18);
+  const bh = Math.min(8, g.h * 0.6);
   const out: string[] = [];
   for (const x of xs) {
     if (x < g.x || x > g.x + g.w) continue;

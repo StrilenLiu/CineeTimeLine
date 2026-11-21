@@ -39,6 +39,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.11.0',
+      date: '2026-11-21',
+      items: [
+        '水色果冻高光缝隙加大到 3~4px（与顶缝一致），底圆角随圆角比例更明显',
+        '液态玻璃拖动实时折射：自由拖动时折射层跟随条体移动',
+        '玻璃类 100% 透明度=纯色：背景纹理改 overlay 叠加浮于纯色之上，既透又纯',
+        '边缘折射再加强（幅度+2× 边缘放大）',
+      ],
+    },
+    {
       version: '0.10.0',
       date: '2026-11-21',
       items: [
@@ -145,6 +155,16 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.11.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua highlight gap widened to 3-4px (matches top gap); bottom rounding scales with radius',
+        'Liquid Glass real-time refraction while free-dragging (lens follows the bar)',
+        'Glass styles at 100% opacity = pure color: background texture overlaid via overlay blend',
+        'Stronger edge refraction (larger warp + 2x edge magnification)',
+      ],
+    },
     {
       version: '0.10.0',
       date: '2026-11-21',
