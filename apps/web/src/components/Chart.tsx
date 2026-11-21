@@ -467,18 +467,21 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           );
         }
         return (
-          <g key={'lg' + r.task.id} transform={tf}>
-            <g style={glassStyle}>
+          <g key={'lg' + r.task.id}>
+            <g transform={tf} style={glassStyle}>
               <g clipPath={`url(#lgbody-${r.task.id})`}>{bgFills}</g>
               <g clipPath={`url(#lgring-${r.task.id})`}>
                 <g transform={`translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})`}>{bgFills}</g>
               </g>
             </g>
-            <g clipPath={`url(#lgbody-${r.task.id})`} pointerEvents="none">
+            <clipPath id={`lgv-${r.task.id}`}>
+              <rect x={x + off.dx} y={y + off.dy} width={w} height={barH} rx={(r.task.radius * barH) / 2} />
+            </clipPath>
+            <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
               <g
                 dangerouslySetInnerHTML={{
                   __html: lensedGrid(
-                    { x, y, w, h: barH },
+                    { x: x + off.dx, y: y + off.dy, w, h: barH },
                     [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
                     rows.map((rr) => rr.y + rr.h),
                     theme === 'dark' ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)',

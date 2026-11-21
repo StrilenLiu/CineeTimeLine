@@ -39,6 +39,14 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.15.0',
+      date: '2026-11-22',
+      items: [
+        '水色果冻高光底部改更大正圆弧，更圆润',
+        '修复折射不随拖动变化：弯曲线按当前视觉位置实时重算（掠过不同行即时改变）',
+      ],
+    },
+    {
       version: '0.14.0',
       date: '2026-11-22',
       items: [
@@ -182,6 +190,14 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.15.0',
+      date: '2026-11-22',
+      items: [
+        'Aqua highlight bottom uses larger true circular arc, rounder',
+        'Fixed refraction not changing while dragging: lensed lines recomputed at current visual position',
+      ],
+    },
     {
       version: '0.14.0',
       date: '2026-11-22',

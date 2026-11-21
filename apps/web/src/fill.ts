@@ -119,7 +119,7 @@ export function barBody(
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
     const mx = Math.max(1, Math.min(2, g.h * 0.06));
-    const sh = g.h * 0.4;
+    const sh = g.h * 0.45;
     const sx = g.x + mx;
     const sy = g.y + mx;
     const sw = Math.max(0, g.w - 2 * mx);
@@ -129,8 +129,8 @@ export function barBody(
       `M${sx + rt} ${sy} H${sx + sw - rt} A${rt} ${rt} 0 0 1 ${sx + sw} ${sy + rt} ` +
       `V${sy + g.h} H${sx} V${sy + rt} A${rt} ${rt} 0 0 1 ${sx + rt} ${sy} Z`;
     parts.push(`<clipPath id="aqin-${t.id}"><path d="${clip}"/></clipPath>`);
-    // 底部宽圆弧（水平半径=sh，垂直自动 sh/2），圆角明显可见
-    const shineRx = rx > 0 ? sh : 1;
+    // 底部正圆弧（rx=ry=sh/2），更大更圆润
+    const shineRx = rx > 0 ? sh / 2 : 1;
     parts.push(
       `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="${shineRx}" fill="url(#aqs-${t.id})" clip-path="url(#aqin-${t.id})"/>`,
     );
