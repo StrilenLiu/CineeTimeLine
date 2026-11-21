@@ -56,8 +56,8 @@ export const TASK_COLORS = [
   '#6d8ea0',
 ];
 
-/** 边框经典预设：黑 / 白 / 灰 */
-export const BORDER_PRESETS = ['#1c1c1c', '#ffffff', '#8a8a8a'];
+/** 边框经典预设：白 / 灰 / 黑 */
+export const BORDER_PRESETS = ['#ffffff', '#8a8a8a', '#1c1c1c'];
 
 /** 比给定颜色稍深（f=0.25 表示深 25%） */
 export function darken(hex: string, f = 0.25): string {

@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, LIQUID_BLUR_DEF } from '../fill';
+import { barBody, barDefs, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -290,24 +290,27 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           __html:
             rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('') +
             LIQUID_BLUR_DEF +
-            (liquidRows.length
-              ? `<clipPath id="lg-clip">${liquidRows
-                  .map((r) => {
-                    const x = dateToX(r.task.start, originISO, pxPerDay);
-                    const w = taskDurationDays(r.task) * pxPerDay;
-                    const y = r.y + (r.h - barH) / 2;
-                    return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}"/>`;
-                  })
-                  .join('')}</clipPath>`
-              : ''),
+            LIQUID_EDGE_BLUR_DEF,
         }}
       />
       {background}
-      {liquidRows.length > 0 && (
-        <g clipPath="url(#lg-clip)" filter="url(#lg-blur)">
-          {background}
-        </g>
-      )}
+      {liquidRows.map((r) => {
+        const x = dateToX(r.task.start, originISO, pxPerDay);
+        const w = taskDurationDays(r.task) * pxPerDay;
+        const y = r.y + (r.h - barH) / 2;
+        const cx = x + w / 2;
+        const cy = y + barH / 2;
+        return (
+          <g key={'lg' + r.task.id}>
+            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-blur)">
+              {background}
+            </g>
+            <g clipPath={`url(#lgring-${r.task.id})`} filter="url(#lg-edge-blur)">
+              <g transform={`translate(${cx} ${cy}) scale(1.25) translate(${-cx} ${-cy})`}>{background}</g>
+            </g>
+          </g>
+        );
+      })}
       {todayX >= 0 && todayX <= width && (
         <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
       )}
@@ -338,22 +341,17 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             <rect className="handle" x={x} y={y} width={HANDLE} height={barH} fill="transparent" />
             <rect className="handle" x={x + w - HANDLE} y={y} width={HANDLE} height={barH} fill="transparent" />
             {selected && (
-              <g pointerEvents="none">
-                <rect
-                  x={x - 2.5}
-                  y={y - 2.5}
-                  width={w + 5}
-                  height={barH + 5}
-                  rx={rx + 2.5}
-                  fill="none"
-                  style={{ stroke: 'var(--accent)' }}
-                  strokeWidth={1.5}
-                />
-                <g className="grips">
-                  <line x1={x + 3.5} y1={y + 6} x2={x + 3.5} y2={y + barH - 6} />
-                  <line x1={x + w - 3.5} y1={y + 6} x2={x + w - 3.5} y2={y + barH - 6} />
-                </g>
-              </g>
+              <rect
+                x={x - 2.5}
+                y={y - 2.5}
+                width={w + 5}
+                height={barH + 5}
+                rx={rx + 2.5}
+                fill="none"
+                style={{ stroke: 'var(--accent)' }}
+                strokeWidth={1.5}
+                pointerEvents="none"
+              />
             )}
           </g>
         );

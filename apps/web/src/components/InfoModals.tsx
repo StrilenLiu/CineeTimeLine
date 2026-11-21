@@ -39,6 +39,18 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.6.0',
+      date: '2026-11-21',
+      items: [
+        '水色(Aqua)重做：高光裁剪进圆角、胶囊留隙、底部改本色渐变+透明',
+        '液态玻璃重做：边缘放大折射 + 中心背景模糊 + 亮边',
+        '边框预设顺序：白 / 灰 / 黑 / 本色 / 无线框',
+        '移除选中任务条左右拉动提示竖线',
+        '中文：Aqua→水色、Liquid Glass→液态玻璃',
+        '导出不显示当日竖线时，当日日期不再亮红',
+      ],
+    },
+    {
       version: '0.5.0',
       date: '2026-11-21',
       items: [
@@ -96,6 +108,18 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.6.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua rework: highlight clipped to rounded corners, capsule gap, bottom uses own gradient + transparency',
+        'Liquid Glass rework: magnified edge refraction + blurred center background + specular rim',
+        'Border preset order: White / Gray / Black / Similar / None',
+        'Removed selected-bar drag grip lines',
+        'Chinese: Aqua→水色, Liquid Glass→液态玻璃',
+        'Export with today line off also un-highlights the today date',
+      ],
+    },
     {
       version: '0.5.0',
       date: '2026-11-21',

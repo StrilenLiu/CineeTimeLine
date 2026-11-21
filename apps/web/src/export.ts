@@ -2,7 +2,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, taskDurationDays, todayISO 
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, LIQUID_BLUR_DEF } from './fill';
+import { barBody, barDefs, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -98,22 +98,22 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   const liquid = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
   );
-  const clip = liquid.length
-    ? `<clipPath id="lg-clip">${liquid
-        .map((r) => {
-          const x = dateToX(r.task.start, origin, o.pxPerDay);
-          const w = taskDurationDays(r.task) * o.pxPerDay;
-          const y = r.y + (r.h - barH) / 2;
-          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}"/>`;
-        })
-        .join('')}</clipPath>`
-    : '';
   const tf = `translate(${o.sidebarWidth},${headerH})`;
   parts.push(
-    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${LIQUID_BLUR_DEF}${clip}</defs>`,
+    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${LIQUID_BLUR_DEF}${LIQUID_EDGE_BLUR_DEF}</defs>`,
   );
   parts.push(`<g transform="${tf}">${bg.join('')}</g>`);
-  if (liquid.length) parts.push(`<g transform="${tf}" clip-path="url(#lg-clip)" filter="url(#lg-blur)">${bg.join('')}</g>`);
+  for (const r of liquid) {
+    const x = dateToX(r.task.start, origin, o.pxPerDay);
+    const w = taskDurationDays(r.task) * o.pxPerDay;
+    const y = r.y + (r.h - barH) / 2;
+    const cx = x + w / 2;
+    const cy = y + barH / 2;
+    parts.push(`<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)">${bg.join('')}</g>`);
+    parts.push(
+      `<g transform="${tf}" clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(1.25) translate(${-cx} ${-cy})">${bg.join('')}</g></g>`,
+    );
+  }
   parts.push(`<g transform="${tf}">${fg.join('')}</g>`);
 
   // 表头
@@ -125,7 +125,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   }
   head.push(`<line x1="0" y1="22" x2="${chartW}" y2="22" stroke="${p.rowline}"/>`);
   for (const s of header.minor) {
-    const isToday = header.tier === 'day' && s.start === today;
+    const isToday = o.showToday && header.tier === 'day' && s.start === today;
     const color = isToday ? p.today : p.softText;
     head.push(`<line x1="${s.x}" y1="22" x2="${s.x}" y2="${headerH}" stroke="${p.grid}"/>`);
     if (header.tier === 'day') {

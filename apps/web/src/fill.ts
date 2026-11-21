@@ -1,10 +1,6 @@
 import { darken, lighten, resolveBorderColor } from '@cinee/core';
 import type { Task } from '@cinee/core';
 
-/** Liquid Glass 背景实时模糊滤镜（全局共用） */
-export const LIQUID_BLUR_DEF =
-  '<filter id="lg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>';
-
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -18,6 +14,12 @@ export function textOn(hex: string): string {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#3d3d3d' : '#ffffff';
 }
 
+/** Liquid Glass 中心背景模糊 / 边缘折射轻微模糊 */
+export const LIQUID_BLUR_DEF =
+  '<filter id="lg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>';
+export const LIQUID_EDGE_BLUR_DEF =
+  '<filter id="lg-edge-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.6"/></filter>';
+
 const GRAD_COORD: Record<string, [number, number, number, number]> = {
   lr: [0, 0, 1, 0],
   tb: [0, 0, 0, 1],
@@ -25,7 +27,16 @@ const GRAD_COORD: Record<string, [number, number, number, number]> = {
   d2: [0, 1, 1, 0],
 };
 
-/** 每个任务的渐变/滤镜 def（id 以任务 id 区分） */
+/** 圆角矩形 path（用于 clip / 折射环） */
+export function roundedRectPath(x: number, y: number, w: number, h: number, r: number): string {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  return (
+    `M${x + rr} ${y} h${w - 2 * rr} a${rr} ${rr} 0 0 1 ${rr} ${rr} v${h - 2 * rr} ` +
+    `a${rr} ${rr} 0 0 1 ${-rr} ${rr} h${-(w - 2 * rr)} a${rr} ${rr} 0 0 1 ${-rr} ${-rr} ` +
+    `v${-(h - 2 * rr)} a${rr} ${rr} 0 0 1 ${rr} ${-rr} z`
+  );
+}
+
 export function barDefs(t: Task): string {
   const f = t.fill;
   if (f.type === 'gradient') {
@@ -44,22 +55,22 @@ export function barDefs(t: Task): string {
   if (f.type === 'aqua') {
     return (
       `<linearGradient id="aq-${t.id}" x1="0" y1="0" x2="0" y2="1">` +
-      `<stop offset="0" stop-color="${lighten(t.color, 0.55)}"/>` +
-      `<stop offset="0.48" stop-color="${lighten(t.color, 0.12)}"/>` +
-      `<stop offset="0.52" stop-color="${t.color}"/>` +
-      `<stop offset="1" stop-color="${lighten(t.color, 0.45)}"/>` +
+      `<stop offset="0" stop-color="${lighten(t.color, 0.4)}"/>` +
+      `<stop offset="0.45" stop-color="${lighten(t.color, 0.08)}"/>` +
+      `<stop offset="0.55" stop-color="${t.color}"/>` +
+      `<stop offset="1" stop-color="${lighten(t.color, 0.45)}" stop-opacity="0.55"/>` +
       `</linearGradient>` +
-      `<linearGradient id="aqs-${t.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0.12"/></linearGradient>`
+      `<linearGradient id="aqs-${t.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0.1"/></linearGradient>`
     );
   }
   if (f.type === 'liquid') {
     return (
       `<linearGradient id="lgr-${t.id}" x1="0" y1="0" x2="0" y2="1">` +
-      `<stop offset="0" stop-color="#fff" stop-opacity="0.9"/>` +
-      `<stop offset="0.5" stop-color="${lighten(t.color, 0.5)}" stop-opacity="0.35"/>` +
-      `<stop offset="1" stop-color="#fff" stop-opacity="0.8"/>` +
+      `<stop offset="0" stop-color="#fff" stop-opacity="0.95"/>` +
+      `<stop offset="0.5" stop-color="${lighten(t.color, 0.6)}" stop-opacity="0.4"/>` +
+      `<stop offset="1" stop-color="#fff" stop-opacity="0.85"/>` +
       `</linearGradient>` +
-      `<linearGradient id="lgs-${t.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.18"/></linearGradient>`
+      `<linearGradient id="lgs-${t.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.4"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.05"/><stop offset="1" stop-color="#fff" stop-opacity="0.22"/></linearGradient>`
     );
   }
   return '';
@@ -72,7 +83,6 @@ export interface BarGeom {
   h: number;
 }
 
-/** 任务条视觉主体（rect+质感叠层+文字），UI 与导出共用 */
 export function barBody(
   t: Task,
   g: BarGeom,
@@ -98,21 +108,27 @@ export function barBody(
     parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.25"${border}/>`);
     parts.push(`<rect ${base} fill="url(#s-${t.id})"/>`);
   } else if (f.type === 'aqua') {
+    // 高光裁剪进条体圆角，胶囊态留出空隙；底部为本色渐变+透明，无额外高光
+    parts.push(`<clipPath id="aqc-${t.id}"><rect ${base}/></clipPath>`);
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})"${rim}/>`);
-    const shineH = g.h * 0.46;
+    const mx = Math.max(2, g.h * 0.16);
+    const top = g.h * 0.1;
+    const sh = g.h * 0.4;
     parts.push(
-      `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${shineH}" rx="${Math.min(rx, shineH / 2)}" fill="url(#aqs-${t.id})"/>`,
-    );
-    parts.push(
-      `<rect x="${g.x + 1.5}" y="${g.y + g.h * 0.72}" width="${Math.max(0, g.w - 3)}" height="${g.h * 0.24}" rx="${Math.min(rx, g.h * 0.12)}" fill="#fff" opacity="0.15"/>`,
+      `<rect x="${g.x + mx}" y="${g.y + top}" width="${Math.max(0, g.w - 2 * mx)}" height="${sh}" rx="${sh / 2}" fill="url(#aqs-${t.id})" clip-path="url(#aqc-${t.id})"/>`,
     );
   } else if (f.type === 'liquid') {
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.5"${border}/>`);
+    // 折射环（外减内）与中心模糊区 clip；背景放大/模糊层由 Chart/导出渲染
+    const inner = roundedRectPath(g.x + 2, g.y + 2, Math.max(0, g.w - 4), Math.max(0, g.h - 4), Math.max(0, rx - 2));
+    const outer = roundedRectPath(g.x, g.y, g.w, g.h, rx);
+    parts.push(`<clipPath id="lgbody-${t.id}"><path d="${inner}"/></clipPath>`);
+    parts.push(`<clipPath id="lgring-${t.id}"><path d="${outer} ${inner}" clip-rule="evenodd"/></clipPath>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.45"${border}/>`);
     parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
     parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="1.5"/>`);
     parts.push(
-      `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${Math.max(0, g.h - 3)}" rx="${Math.max(0, rx - 1.5)}" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="1"/>`,
+      `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${Math.max(0, g.h - 3)}" rx="${Math.max(0, rx - 1.5)}" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="1"/>`,
     );
   } else {
     parts.push(`<rect ${base} fill="${t.color}"${border}/>`);
