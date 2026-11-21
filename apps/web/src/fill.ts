@@ -19,6 +19,8 @@ export const LIQUID_BLUR_DEF =
   '<filter id="lg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>';
 export const LIQUID_EDGE_BLUR_DEF =
   '<filter id="lg-edge-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.5"/></filter>';
+export const FROST_BLUR_DEF =
+  '<filter id="fr-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>';
 
 const GRAD_COORD: Record<string, [number, number, number, number]> = {
   lr: [0, 0, 1, 0],
@@ -104,6 +106,7 @@ export function barBody(
   if (f.type === 'gradient') {
     parts.push(`<rect ${base} fill="url(#g-${t.id})" fill-opacity="${op}"${border}/>`);
   } else if (f.type === 'frosted') {
+    parts.push(`<clipPath id="fr-${t.id}"><rect ${base}/></clipPath>`);
     parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${0.5 * op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#f-${t.id})"/>`);
     parts.push(`<rect ${base} fill="#fff" filter="url(#n-${t.id})" opacity="0.15"/>`);
@@ -117,15 +120,16 @@ export function barBody(
     parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
     const mx = Math.max(1, g.h * 0.07);
     const sh = g.h * 0.26;
-    const rb = Math.min(sh / 2, Math.max(0, rx * 0.5));
-    const by = g.y + mx + sh;
-    const band =
-      `M${g.x} ${g.y} H${g.x + g.w} V${by - rb} A${rb} ${rb} 0 0 1 ${g.x + g.w - rb} ${by} ` +
-      `H${g.x + rb} A${rb} ${rb} 0 0 1 ${g.x} ${by - rb} V${g.y} Z`;
-    parts.push(`<clipPath id="aqband-${t.id}"><path d="${band}"/></clipPath>`);
-    parts.push(
-      `<rect x="${g.x + mx}" y="${g.y + mx}" width="${Math.max(0, g.w - 2 * mx)}" height="${Math.max(0, g.h - 2 * mx)}" rx="${Math.max(0, rx - mx)}" fill="url(#aqs-${t.id})" clip-path="url(#aqband-${t.id})"/>`,
-    );
+    const rt = Math.max(0, Math.min(rx - mx, sh));
+    const rb = Math.max(0, Math.min(rx * 0.8, sh / 2));
+    const sx = g.x + mx;
+    const sy = g.y + mx;
+    const sw = Math.max(0, g.w - 2 * mx);
+    const shine =
+      `M${sx + rt} ${sy} H${sx + sw - rt} A${rt} ${rt} 0 0 1 ${sx + sw} ${sy + rt} ` +
+      `V${sy + sh - rb} A${rb} ${rb} 0 0 1 ${sx + sw - rb} ${sy + sh} ` +
+      `H${sx + rb} A${rb} ${rb} 0 0 1 ${sx} ${sy + sh - rb} V${sy + rt} A${rt} ${rt} 0 0 1 ${sx + rt} ${sy} Z`;
+    parts.push(`<path d="${shine}" fill="url(#aqs-${t.id})" clip-path="url(#aqc-${t.id})"/>`);
   } else if (f.type === 'liquid') {
     // 折射环（外减内）与中心模糊区 clip；背景放大/模糊层由 Chart/导出渲染
     const inner = roundedRectPath(g.x + 2, g.y + 2, Math.max(0, g.w - 4), Math.max(0, g.h - 4), Math.max(0, rx - 2));
@@ -155,13 +159,13 @@ export function barBody(
 export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: string): string {
   const cx = g.x + g.w / 2;
   const cy = g.y + g.h / 2;
-  const bv = Math.min(6, g.w * 0.06);
-  const bh = Math.min(4, g.h * 0.3);
+  const bv = Math.min(10, g.w * 0.12);
+  const bh = Math.min(6, g.h * 0.45);
   const out: string[] = [];
   for (const x of xs) {
     if (x < g.x || x > g.x + g.w) continue;
     const t = (x - cx) / (g.w / 2);
-    const o = bv * t * Math.abs(t);
+    const o = bv * t * t * t;
     out.push(
       `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h * 0.25} ${x + o} ${g.y + g.h * 0.75} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
     );
@@ -169,7 +173,7 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
   for (const y of ys) {
     if (y < g.y || y > g.y + g.h) continue;
     const u = (y - cy) / (g.h / 2);
-    const o = bh * u * Math.abs(u);
+    const o = bh * u * u * u;
     out.push(
       `<path d="M${g.x} ${y} C${g.x + g.w * 0.25} ${y + o} ${g.x + g.w * 0.75} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
     );

@@ -2,7 +2,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, taskDurationDays, todayISO 
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, lensedGrid, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from './fill';
+import { barBody, barDefs, lensedGrid, FROST_BLUR_DEF, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -99,9 +99,13 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   const liquid = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
   );
+  const frost = rows.filter(
+    (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'frosted',
+  );
+  const holeRows = [...liquid, ...frost];
   const tf = `translate(${o.sidebarWidth},${headerH})`;
-  const hole = liquid.length
-    ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${chartW}" height="${bodyH}"><rect width="${chartW}" height="${bodyH}" fill="#fff"/>${liquid
+  const hole = holeRows.length
+    ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${chartW}" height="${bodyH}"><rect width="${chartW}" height="${bodyH}" fill="#fff"/>${holeRows
         .map((r) => {
           const x = dateToX(r.task.start, origin, o.pxPerDay);
           const w = taskDurationDays(r.task) * o.pxPerDay;
@@ -111,15 +115,21 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         .join('')}</mask>`
     : '';
   parts.push(
-    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${LIQUID_BLUR_DEF}${LIQUID_EDGE_BLUR_DEF}${hole}</defs>`,
+    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${LIQUID_BLUR_DEF}${LIQUID_EDGE_BLUR_DEF}${FROST_BLUR_DEF}${hole}</defs>`,
   );
-  parts.push(`<g transform="${tf}"${liquid.length ? ' mask="url(#lg-hole)"' : ''}>${bgFills.join('')}${bgLines.join('')}</g>`);
-  for (const r of liquid) {
+  parts.push(`<g transform="${tf}"${holeRows.length ? ' mask="url(#lg-hole)"' : ''}>${bgFills.join('')}${bgLines.join('')}</g>`);
+  for (const r of holeRows) {
     const x = dateToX(r.task.start, origin, o.pxPerDay);
     const w = taskDurationDays(r.task) * o.pxPerDay;
     const y = r.y + (r.h - barH) / 2;
     const cx = x + w / 2;
     const cy = y + barH / 2;
+    if (r.task.fill.type === 'frosted') {
+      parts.push(
+        `<g transform="${tf}" clip-path="url(#fr-${r.task.id})" filter="url(#fr-blur)">${bgFills.join('')}${bgLines.join('')}</g>`,
+      );
+      continue;
+    }
     parts.push(
       `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)"><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
     );
@@ -129,7 +139,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     parts.push(
       `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-edge-blur)">${lensedGrid(
         { x, y, w, h: barH },
-        header.minor.map((s) => s.x),
+        [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
         rows.map((rr) => rr.y + rr.h),
         p.grid,
       )}</g>`,

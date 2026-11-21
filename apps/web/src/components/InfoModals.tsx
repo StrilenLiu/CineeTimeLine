@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.10.0',
+      date: '2026-11-21',
+      items: [
+        '水色果冻高光改为独立圆角路径：下半圆角随条体圆角更明显',
+        '液态玻璃折射加强：边缘扭曲按三次方加剧，周末边界也参与弯曲',
+        '磨砂玻璃真实背景模糊（feGaussianBlur），不再只是透明',
+      ],
+    },
+    {
       version: '0.9.0',
       date: '2026-11-21',
       items: [
@@ -136,6 +145,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.10.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua highlight as dedicated rounded path: bottom rounding follows bar radius more visibly',
+        'Liquid Glass refraction strengthened: cubic edge warp, weekend boundaries also bend',
+        'Frosted glass now has real background blur (feGaussianBlur), not just transparency',
+      ],
+    },
     {
       version: '0.9.0',
       date: '2026-11-21',

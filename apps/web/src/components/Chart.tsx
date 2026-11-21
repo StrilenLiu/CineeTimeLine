@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensedGrid, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from '../fill';
+import { barBody, barDefs, lensedGrid, FROST_BLUR_DEF, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -272,6 +272,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const liquidRows = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
   );
+  const frostRows = rows.filter(
+    (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'frosted',
+  );
+  const holeRows = [...liquidRows, ...frostRows];
   const bgFills = (
     <>
       {rows.map((r) =>
@@ -313,8 +317,9 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('') +
             LIQUID_BLUR_DEF +
             LIQUID_EDGE_BLUR_DEF +
-            (liquidRows.length
-              ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/>${liquidRows
+            FROST_BLUR_DEF +
+            (holeRows.length
+              ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/>${holeRows
                   .map((r) => {
                     const x = dateToX(r.task.start, originISO, pxPerDay);
                     const w = taskDurationDays(r.task) * pxPerDay;
@@ -325,16 +330,24 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
               : ''),
         }}
       />
-      <g mask={liquidRows.length ? 'url(#lg-hole)' : undefined}>
+      <g mask={holeRows.length ? 'url(#lg-hole)' : undefined}>
         {bgFills}
         {bgLines}
       </g>
-      {liquidRows.map((r) => {
+      {holeRows.map((r) => {
         const x = dateToX(r.task.start, originISO, pxPerDay);
         const w = taskDurationDays(r.task) * pxPerDay;
         const y = r.y + (r.h - barH) / 2;
         const cx = x + w / 2;
         const cy = y + barH / 2;
+        if (r.task.fill.type === 'frosted') {
+          return (
+            <g key={'fr' + r.task.id} clipPath={`url(#fr-${r.task.id})`} filter="url(#fr-blur)">
+              {bgFills}
+              {bgLines}
+            </g>
+          );
+        }
         return (
           <g key={'lg' + r.task.id}>
             <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-blur)">
@@ -348,7 +361,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 dangerouslySetInnerHTML={{
                   __html: lensedGrid(
                     { x, y, w, h: barH },
-                    header.minor.map((s) => s.x),
+                    [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
                     rows.map((rr) => rr.y + rr.h),
                     'var(--grid)',
                   ),
