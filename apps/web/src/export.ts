@@ -65,20 +65,21 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
 
   parts.push(`<rect width="${W}" height="${H}" fill="${p.bg}"/>`);
 
-  // 图表区（平移 sidebarWidth）：背景与前景分离，供 Liquid Glass 背景模糊
-  const bg: string[] = [];
+  // 图表区（平移 sidebarWidth）：底色与网格线分离，供 Liquid Glass 折射
+  const bgFills: string[] = [];
   for (const r of rows) {
-    if (r.type === 'group') bg.push(`<rect x="0" y="${r.y}" width="${chartW}" height="${r.h}" fill="${p.soft}"/>`);
+    if (r.type === 'group') bgFills.push(`<rect x="0" y="${r.y}" width="${chartW}" height="${r.h}" fill="${p.soft}"/>`);
   }
   for (const w of header.weekends) {
-    bg.push(`<rect x="${w.x}" y="0" width="${w.width}" height="${bodyH}" fill="${p.weekend}"/>`);
+    bgFills.push(`<rect x="${w.x}" y="0" width="${w.width}" height="${bodyH}" fill="${p.weekend}"/>`);
   }
+  const bgLines: string[] = [];
   for (const s of header.minor) {
-    bg.push(`<line x1="${s.x}" y1="0" x2="${s.x}" y2="${bodyH}" stroke="${p.grid}"/>`);
+    bgLines.push(`<line x1="${s.x}" y1="0" x2="${s.x}" y2="${bodyH}" stroke="${p.grid}"/>`);
   }
   if (o.showRowLines) {
     for (const r of rows) {
-      bg.push(`<line x1="0" y1="${r.y + r.h}" x2="${chartW}" y2="${r.y + r.h}" stroke="${p.rowline}"/>`);
+      bgLines.push(`<line x1="0" y1="${r.y + r.h}" x2="${chartW}" y2="${r.y + r.h}" stroke="${p.rowline}"/>`);
     }
   }
   const fg: string[] = [];
@@ -99,10 +100,20 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
   );
   const tf = `translate(${o.sidebarWidth},${headerH})`;
+  const hole = liquid.length
+    ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${chartW}" height="${bodyH}"><rect width="${chartW}" height="${bodyH}" fill="#fff"/>${liquid
+        .map((r) => {
+          const x = dateToX(r.task.start, origin, o.pxPerDay);
+          const w = taskDurationDays(r.task) * o.pxPerDay;
+          const y = r.y + (r.h - barH) / 2;
+          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}" fill="#000"/>`;
+        })
+        .join('')}</mask>`
+    : '';
   parts.push(
-    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${LIQUID_BLUR_DEF}${LIQUID_EDGE_BLUR_DEF}</defs>`,
+    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${LIQUID_BLUR_DEF}${LIQUID_EDGE_BLUR_DEF}${hole}</defs>`,
   );
-  parts.push(`<g transform="${tf}">${bg.join('')}</g>`);
+  parts.push(`<g transform="${tf}"${liquid.length ? ' mask="url(#lg-hole)"' : ''}>${bgFills.join('')}${bgLines.join('')}</g>`);
   for (const r of liquid) {
     const x = dateToX(r.task.start, origin, o.pxPerDay);
     const w = taskDurationDays(r.task) * o.pxPerDay;
@@ -110,10 +121,10 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const cx = x + w / 2;
     const cy = y + barH / 2;
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)"><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${bg.join('')}</g></g>`,
+      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-blur)"><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
     );
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})">${bg.join('')}</g></g>`,
+      `<g transform="${tf}" clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
     );
     parts.push(
       `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-edge-blur)">${lensedGrid(

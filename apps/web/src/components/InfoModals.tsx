@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.9.0',
+      date: '2026-11-21',
+      items: [
+        '水色果冻高光改窄条，下半圆角随条体圆角（方形时方底）',
+        '液态玻璃折射自然化：遮掉条内直线，弯曲网格线与外部连续衔接',
+        '透明度只作用于彩色主体，不影响高光与文字',
+      ],
+    },
+    {
       version: '0.8.0',
       date: '2026-11-21',
       items: [
@@ -127,6 +136,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.9.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua highlight narrowed; bottom corners round with bar radius (square when radius 0)',
+        'Liquid Glass refraction naturalized: straight lines masked inside bar, curved grid connects continuously',
+        'Opacity affects only the colored body, not highlight or text',
+      ],
+    },
     {
       version: '0.8.0',
       date: '2026-11-21',

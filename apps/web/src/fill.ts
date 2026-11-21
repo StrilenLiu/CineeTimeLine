@@ -92,31 +92,37 @@ export function barBody(
   theme: 'light' | 'dark' = 'light',
 ): string {
   const rx = (t.radius * g.h) / 2;
+  const op = t.opacity;
   const border =
-    t.borderWidth > 0 ? ` stroke="${resolveBorderColor(t, theme)}" stroke-width="${t.borderWidth}"` : '';
+    t.borderWidth > 0
+      ? ` stroke="${resolveBorderColor(t, theme)}" stroke-width="${t.borderWidth}" stroke-opacity="${op}"`
+      : '';
   const base = `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="${rx}"`;
   const parts: string[] = [];
   const f = t.fill;
 
   if (f.type === 'gradient') {
-    parts.push(`<rect ${base} fill="url(#g-${t.id})"${border}/>`);
+    parts.push(`<rect ${base} fill="url(#g-${t.id})" fill-opacity="${op}"${border}/>`);
   } else if (f.type === 'frosted') {
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.5"${border}/>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${0.5 * op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#f-${t.id})"/>`);
     parts.push(`<rect ${base} fill="#fff" filter="url(#n-${t.id})" opacity="0.15"/>`);
   } else if (f.type === 'refract') {
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.25"${border}/>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${0.25 * op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#s-${t.id})"/>`);
   } else if (f.type === 'aqua') {
-    // 高光与条体圆角同圆心、平行：内缩 mx 后半径 rx-mx，再裁出顶部带
+    // 窄高光条：顶部与圆角同心，下半圆角随条体圆角（方形时为方底）
     parts.push(`<clipPath id="aqc-${t.id}"><rect ${base}/></clipPath>`);
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
-    parts.push(`<rect ${base} fill="url(#aq-${t.id})"${rim}/>`);
-    const mx = Math.max(1, g.h * 0.08);
-    const sh = g.h * 0.42;
-    parts.push(
-      `<clipPath id="aqband-${t.id}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${mx + sh}"/></clipPath>`,
-    );
+    parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
+    const mx = Math.max(1, g.h * 0.07);
+    const sh = g.h * 0.26;
+    const rb = Math.min(sh / 2, Math.max(0, rx * 0.5));
+    const by = g.y + mx + sh;
+    const band =
+      `M${g.x} ${g.y} H${g.x + g.w} V${by - rb} A${rb} ${rb} 0 0 1 ${g.x + g.w - rb} ${by} ` +
+      `H${g.x + rb} A${rb} ${rb} 0 0 1 ${g.x} ${by - rb} V${g.y} Z`;
+    parts.push(`<clipPath id="aqband-${t.id}"><path d="${band}"/></clipPath>`);
     parts.push(
       `<rect x="${g.x + mx}" y="${g.y + mx}" width="${Math.max(0, g.w - 2 * mx)}" height="${Math.max(0, g.h - 2 * mx)}" rx="${Math.max(0, rx - mx)}" fill="url(#aqs-${t.id})" clip-path="url(#aqband-${t.id})"/>`,
     );
@@ -127,14 +133,14 @@ export function barBody(
     const outer = roundedRectPath(g.x, g.y, g.w, g.h, rx);
     parts.push(`<clipPath id="lgbody-${t.id}"><path d="${inner}"/></clipPath>`);
     parts.push(`<clipPath id="lgring-${t.id}"><path d="${outer} ${ringInner}" clip-rule="evenodd"/></clipPath>`);
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.5"${border}/>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${0.5 * op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
     parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="2"/>`);
     parts.push(
       `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${Math.max(0, g.h - 3)}" rx="${Math.max(0, rx - 1.5)}" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="1"/>`,
     );
   } else {
-    parts.push(`<rect ${base} fill="${t.color}"${border}/>`);
+    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
   }
 
   const tx = inside ? g.x + 10 : g.x + g.w + 8;
@@ -142,7 +148,7 @@ export function barBody(
   parts.push(
     `<text x="${tx}" y="${g.y + g.h / 2}" dominant-baseline="central" font-size="12" fill="${fill}">${esc(label)}</text>`,
   );
-  return `<g opacity="${t.opacity}">${parts.join('')}</g>`;
+  return parts.join('');
 }
 
 /** 折射弯曲线：把条体背后的网格线画成向外鼓的曲线（实时随缩放/滚动重算） */
@@ -157,7 +163,7 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
     const t = (x - cx) / (g.w / 2);
     const o = bv * t * Math.abs(t);
     out.push(
-      `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h / 3} ${x + o} ${g.y + (2 * g.h) / 3} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
+      `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h * 0.25} ${x + o} ${g.y + g.h * 0.75} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
     );
   }
   for (const y of ys) {
@@ -165,7 +171,7 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
     const u = (y - cy) / (g.h / 2);
     const o = bh * u * Math.abs(u);
     out.push(
-      `<path d="M${g.x} ${y} C${g.x + g.w / 3} ${y + o} ${g.x + (2 * g.w) / 3} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
+      `<path d="M${g.x} ${y} C${g.x + g.w * 0.25} ${y + o} ${g.x + g.w * 0.75} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
     );
   }
   return out.join('');

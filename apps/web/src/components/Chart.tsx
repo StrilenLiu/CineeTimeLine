@@ -272,7 +272,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const liquidRows = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
   );
-  const background = (
+  const bgFills = (
     <>
       {rows.map((r) =>
         r.type === 'group' ? (
@@ -282,6 +282,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
       {header.weekends.map((w, i) => (
         <rect key={'w' + i} x={w.x} y={0} width={w.width} height={height} style={{ fill: 'var(--bg-weekend)' }} />
       ))}
+    </>
+  );
+  const bgLines = (
+    <>
       {header.minor.map((s) => (
         <line key={'v' + s.start} x1={s.x} y1={0} x2={s.x} y2={height} style={{ stroke: 'var(--grid)' }} />
       ))}
@@ -308,10 +312,23 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           __html:
             rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('') +
             LIQUID_BLUR_DEF +
-            LIQUID_EDGE_BLUR_DEF,
+            LIQUID_EDGE_BLUR_DEF +
+            (liquidRows.length
+              ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/>${liquidRows
+                  .map((r) => {
+                    const x = dateToX(r.task.start, originISO, pxPerDay);
+                    const w = taskDurationDays(r.task) * pxPerDay;
+                    const y = r.y + (r.h - barH) / 2;
+                    return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}" fill="#000"/>`;
+                  })
+                  .join('')}</mask>`
+              : ''),
         }}
       />
-      {background}
+      <g mask={liquidRows.length ? 'url(#lg-hole)' : undefined}>
+        {bgFills}
+        {bgLines}
+      </g>
       {liquidRows.map((r) => {
         const x = dateToX(r.task.start, originISO, pxPerDay);
         const w = taskDurationDays(r.task) * pxPerDay;
@@ -321,10 +338,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         return (
           <g key={'lg' + r.task.id}>
             <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-blur)">
-              <g transform={`translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})`}>{background}</g>
+              <g transform={`translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})`}>{bgFills}</g>
             </g>
             <g clipPath={`url(#lgring-${r.task.id})`} filter="url(#lg-edge-blur)">
-              <g transform={`translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})`}>{background}</g>
+              <g transform={`translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})`}>{bgFills}</g>
             </g>
             <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-edge-blur)">
               <g
