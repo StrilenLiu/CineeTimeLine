@@ -139,6 +139,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
         borderWidth: task.borderWidth ?? 0,
         borderColor: task.borderColor ?? 'auto',
         fill: task.fill ?? { ...DEFAULT_FILL },
+        opacity: task.opacity ?? 1,
       }));
       replaceProject(p);
     } catch {

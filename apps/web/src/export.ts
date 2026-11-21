@@ -2,7 +2,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, taskDurationDays, todayISO 
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from './fill';
+import { barBody, barDefs, lensedGrid, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -114,6 +114,14 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     );
     parts.push(
       `<g transform="${tf}" clip-path="url(#lgring-${r.task.id})" filter="url(#lg-edge-blur)"><g transform="translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})">${bg.join('')}</g></g>`,
+    );
+    parts.push(
+      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})" filter="url(#lg-edge-blur)">${lensedGrid(
+        { x, y, w, h: barH },
+        header.minor.map((s) => s.x),
+        rows.map((rr) => rr.y + rr.h),
+        p.grid,
+      )}</g>`,
     );
   }
   parts.push(`<g transform="${tf}">${fg.join('')}</g>`);

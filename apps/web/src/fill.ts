@@ -108,15 +108,17 @@ export function barBody(
     parts.push(`<rect ${base} fill="${t.color}" fill-opacity="0.25"${border}/>`);
     parts.push(`<rect ${base} fill="url(#s-${t.id})"/>`);
   } else if (f.type === 'aqua') {
-    // 高光裁剪进条体圆角，胶囊态留出空隙；底部为本色渐变+透明，无额外高光
+    // 高光与条体圆角同圆心、平行：内缩 mx 后半径 rx-mx，再裁出顶部带
     parts.push(`<clipPath id="aqc-${t.id}"><rect ${base}/></clipPath>`);
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})"${rim}/>`);
-    const mx = Math.max(1.5, g.h * 0.12);
-    const sh = g.h * 0.4;
-    const shineRx = Math.min(sh / 2, Math.max(1, rx - mx));
+    const mx = Math.max(1, g.h * 0.08);
+    const sh = g.h * 0.42;
     parts.push(
-      `<rect x="${g.x + mx}" y="${g.y + mx}" width="${Math.max(0, g.w - 2 * mx)}" height="${sh}" rx="${shineRx}" fill="url(#aqs-${t.id})" clip-path="url(#aqc-${t.id})"/>`,
+      `<clipPath id="aqband-${t.id}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${mx + sh}"/></clipPath>`,
+    );
+    parts.push(
+      `<rect x="${g.x + mx}" y="${g.y + mx}" width="${Math.max(0, g.w - 2 * mx)}" height="${Math.max(0, g.h - 2 * mx)}" rx="${Math.max(0, rx - mx)}" fill="url(#aqs-${t.id})" clip-path="url(#aqband-${t.id})"/>`,
     );
   } else if (f.type === 'liquid') {
     // 折射环（外减内）与中心模糊区 clip；背景放大/模糊层由 Chart/导出渲染
@@ -140,5 +142,31 @@ export function barBody(
   parts.push(
     `<text x="${tx}" y="${g.y + g.h / 2}" dominant-baseline="central" font-size="12" fill="${fill}">${esc(label)}</text>`,
   );
-  return parts.join('');
+  return `<g opacity="${t.opacity}">${parts.join('')}</g>`;
+}
+
+/** 折射弯曲线：把条体背后的网格线画成向外鼓的曲线（实时随缩放/滚动重算） */
+export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: string): string {
+  const cx = g.x + g.w / 2;
+  const cy = g.y + g.h / 2;
+  const bv = Math.min(6, g.w * 0.06);
+  const bh = Math.min(4, g.h * 0.3);
+  const out: string[] = [];
+  for (const x of xs) {
+    if (x < g.x || x > g.x + g.w) continue;
+    const t = (x - cx) / (g.w / 2);
+    const o = bv * t * Math.abs(t);
+    out.push(
+      `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h / 3} ${x + o} ${g.y + (2 * g.h) / 3} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
+    );
+  }
+  for (const y of ys) {
+    if (y < g.y || y > g.y + g.h) continue;
+    const u = (y - cy) / (g.h / 2);
+    const o = bh * u * Math.abs(u);
+    out.push(
+      `<path d="M${g.x} ${y} C${g.x + g.w / 3} ${y + o} ${g.x + (2 * g.w) / 3} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
+    );
+  }
+  return out.join('');
 }

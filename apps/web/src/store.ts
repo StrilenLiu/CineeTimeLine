@@ -31,6 +31,7 @@ function loadProject(): Project {
           borderWidth: t.borderWidth ?? 0,
           borderColor: t.borderColor ?? 'auto',
           fill: t.fill ?? { ...DEFAULT_FILL },
+          opacity: t.opacity ?? 1,
         }));
         return p;
       }

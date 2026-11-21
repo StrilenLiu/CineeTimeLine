@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from '../fill';
+import { barBody, barDefs, lensedGrid, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -325,6 +325,18 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             </g>
             <g clipPath={`url(#lgring-${r.task.id})`} filter="url(#lg-edge-blur)">
               <g transform={`translate(${cx} ${cy}) scale(1.7) translate(${-cx} ${-cy})`}>{background}</g>
+            </g>
+            <g clipPath={`url(#lgbody-${r.task.id})`} filter="url(#lg-edge-blur)">
+              <g
+                dangerouslySetInnerHTML={{
+                  __html: lensedGrid(
+                    { x, y, w, h: barH },
+                    header.minor.map((s) => s.x),
+                    rows.map((rr) => rr.y + rr.h),
+                    'var(--grid)',
+                  ),
+                }}
+              />
             </g>
           </g>
         );

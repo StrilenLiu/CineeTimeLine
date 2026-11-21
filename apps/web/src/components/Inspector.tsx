@@ -244,6 +244,34 @@ export default function Inspector() {
           </>
         )}
       </div>
+      <div className="field">
+        <span>{t('opacity')}</span>
+        <div className="radius-row">
+          <input
+            type="range"
+            min={5}
+            max={100}
+            value={Math.round(first.opacity * 100)}
+            {...batch}
+            onChange={(e) => patch({ opacity: Number(e.target.value) / 100 })}
+          />
+          <span className="radius-num">
+            <input
+              type="number"
+              min={5}
+              max={100}
+              className={m(isMixed((x) => x.opacity))}
+              value={Math.round(first.opacity * 100)}
+              {...batch}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isFinite(v)) patch({ opacity: Math.min(100, Math.max(5, v)) / 100 });
+              }}
+            />
+            %
+          </span>
+        </div>
+      </div>
       <button className="delete" onClick={() => deleteTasks(ids)}>
         <Icon name="trash" size={14} /> {t('deleteTasks')}
       </button>

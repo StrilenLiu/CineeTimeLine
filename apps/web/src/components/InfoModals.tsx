@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.8.0',
+      date: '2026-11-21',
+      items: [
+        '水色果冻高光与圆角同圆心、平行、上移贴顶',
+        '液态玻璃真实折射：背后网格线实时弯曲（透镜畸变）',
+        '属性窗新增透明度滑杆，适用所有填充样式',
+      ],
+    },
+    {
       version: '0.7.0',
       date: '2026-11-21',
       items: [
@@ -118,6 +127,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.8.0',
+      date: '2026-11-21',
+      items: [
+        'Aqua highlight concentric & parallel to corner radius, moved up near the top',
+        'Liquid Glass real refraction: background grid lines bend in real time (lens distortion)',
+        'New opacity slider in inspector, applies to all fill styles',
+      ],
+    },
     {
       version: '0.7.0',
       date: '2026-11-21',

@@ -28,6 +28,8 @@ export interface Task {
   borderWidth: number;
   borderColor: string;
   fill: FillStyle;
+  /** 整体透明度 0~1 */
+  opacity: number;
 }
 
 export interface Group {
@@ -99,10 +101,11 @@ export function clampRadius(r: number): number {
 export function normalizeTask(t: Task): Task {
   const radius = clampRadius(t.radius);
   const borderWidth = Math.min(8, Math.max(0, t.borderWidth));
+  const opacity = Math.min(1, Math.max(0.05, t.opacity));
   if (diffDays(t.end, t.start) < 0) {
-    return { ...t, start: t.end, end: t.start, radius, borderWidth };
+    return { ...t, start: t.end, end: t.start, radius, borderWidth, opacity };
   }
-  return { ...t, radius, borderWidth };
+  return { ...t, radius, borderWidth, opacity };
 }
 
 /** 自动排列比较器：开始时间 → 结束时间 → 名称 */
@@ -134,6 +137,7 @@ export function createTask(groupId: string, start: string, days = 3): Task {
     borderWidth: 1,
     borderColor: 'auto',
     fill: { ...DEFAULT_FILL },
+    opacity: 1,
   };
 }
 
