@@ -139,11 +139,11 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       `<g transform="${tf}"${glassAttr} clip-path="url(#lgring-${r.task.id})"><g transform="translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
     );
     parts.push(
-      `<g transform="${tf}"${glassAttr} clip-path="url(#lgbody-${r.task.id})">${lensedGrid(
+      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})">${lensedGrid(
         { x, y, w, h: barH },
         [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
         rows.map((rr) => rr.y + rr.h),
-        p.grid,
+        o.theme === 'dark' ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)',
       )}</g>`,
     );
   }

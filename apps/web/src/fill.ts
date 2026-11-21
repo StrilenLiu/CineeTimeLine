@@ -119,17 +119,18 @@ export function barBody(
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
     const mx = Math.max(1, Math.min(2, g.h * 0.06));
-    const sh = g.h * 0.26;
+    const sh = g.h * 0.4;
     const sx = g.x + mx;
     const sy = g.y + mx;
     const sw = Math.max(0, g.w - 2 * mx);
-    // 裁剪仅顶部同心圆角、侧边垂直向下延伸 → 不切割高光底部胶囊弧（切线平顺）
+    // 裁剪仅顶部同心圆角、侧边垂直向下延伸 → 不切割高光底部圆弧
     const rt = Math.max(0, Math.min(rx - mx, sw / 2));
     const clip =
       `M${sx + rt} ${sy} H${sx + sw - rt} A${rt} ${rt} 0 0 1 ${sx + sw} ${sy + rt} ` +
       `V${sy + g.h} H${sx} V${sy + rt} A${rt} ${rt} 0 0 1 ${sx + rt} ${sy} Z`;
     parts.push(`<clipPath id="aqin-${t.id}"><path d="${clip}"/></clipPath>`);
-    const shineRx = rx > 0 ? sh / 2 : 1;
+    // 底部宽圆弧（水平半径=sh，垂直自动 sh/2），圆角明显可见
+    const shineRx = rx > 0 ? sh : 1;
     parts.push(
       `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="${shineRx}" fill="url(#aqs-${t.id})" clip-path="url(#aqin-${t.id})"/>`,
     );
@@ -162,8 +163,8 @@ export function barBody(
 export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: string): string {
   const cx = g.x + g.w / 2;
   const cy = g.y + g.h / 2;
-  const bv = Math.min(14, g.w * 0.18);
-  const bh = Math.min(8, g.h * 0.6);
+  const bv = Math.min(18, g.w * 0.25);
+  const bh = Math.min(10, g.h * 0.7);
   const out: string[] = [];
   for (const x of xs) {
     if (x < g.x || x > g.x + g.w) continue;

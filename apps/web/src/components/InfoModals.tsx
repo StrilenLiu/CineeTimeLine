@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.14.0',
+      date: '2026-11-22',
+      items: [
+        '水色果冻高光加高、底部宽圆弧明显可见',
+        '修复液态玻璃折射不可见：弯曲线改独立正常混合层+高对比描边+加大弯曲',
+        '折射集中边缘、中心清透，拖动(含捕捉)实时刷新',
+      ],
+    },
+    {
       version: '0.13.0',
       date: '2026-11-21',
       items: [
@@ -173,6 +182,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.14.0',
+      date: '2026-11-22',
+      items: [
+        'Aqua highlight taller with clearly visible broad bottom arc',
+        'Fixed invisible Liquid Glass refraction: lensed lines moved to normal-blend layer, high-contrast stroke, stronger warp',
+        'Refraction concentrated at rim, clear center, live refresh while dragging (with or without snap)',
+      ],
+    },
     {
       version: '0.13.0',
       date: '2026-11-21',
