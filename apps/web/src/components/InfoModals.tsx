@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.18.0',
+      date: '2026-11-28',
+      items: [
+        '折射根源重做：条内渲染未改色的真实背景副本，再用 color 混合上色（保留背景明暗结构）',
+        '折射竖线改单弧弓形（不再 S/波浪）',
+        '水色果冻高光加高、左下/右下圆角再加大、底边直线',
+      ],
+    },
+    {
       version: '0.17.0',
       date: '2026-11-22',
       items: [
@@ -207,6 +216,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.18.0',
+      date: '2026-11-28',
+      items: [
+        'Refraction root rework: un-tinted real background copy inside bar, then color-blend tint (preserves background luminance)',
+        'Refracted vertical lines are single bow arcs (no S/wave)',
+        'Aqua highlight taller, larger bottom-left/right corners, straight bottom edge',
+      ],
+    },
     {
       version: '0.17.0',
       date: '2026-11-22',

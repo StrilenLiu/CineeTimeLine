@@ -107,7 +107,6 @@ export function barBody(
     parts.push(`<rect ${base} fill="url(#g-${t.id})" fill-opacity="${op}"${border}/>`);
   } else if (f.type === 'frosted') {
     parts.push(`<clipPath id="fr-${t.id}"><rect ${base}/></clipPath>`);
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#f-${t.id})"/>`);
     parts.push(`<rect ${base} fill="#fff" filter="url(#n-${t.id})" opacity="0.15"/>`);
   } else if (f.type === 'refract') {
@@ -119,7 +118,7 @@ export function barBody(
     const rim = t.borderWidth > 0 ? border : ` stroke="${darken(t.color, 0.18)}" stroke-width="0.75"`;
     parts.push(`<rect ${base} fill="url(#aq-${t.id})" fill-opacity="${t.opacity}"${rim}/>`);
     const mx = Math.max(1, Math.min(2, g.h * 0.06));
-    const sh = g.h * 0.45;
+    const sh = g.h * 0.5;
     const sx = g.x + mx;
     const sy = g.y + mx;
     const sw = Math.max(0, g.w - 2 * mx);
@@ -130,7 +129,7 @@ export function barBody(
       `V${sy + g.h} H${sx} V${sy + rt} A${rt} ${rt} 0 0 1 ${sx + rt} ${sy} Z`;
     parts.push(`<clipPath id="aqin-${t.id}"><path d="${clip}"/></clipPath>`);
     // 底边保持直线，左下/右下大圆角（rb≈sh），顶部同心小圆角，切线衔接
-    const srt = Math.max(0, Math.min(rx - mx, sh * 0.15));
+    const srt = Math.max(0, Math.min(rx - mx, sh * 0.1));
     const rb = rx > 0 ? sh - srt : 0;
     const shine =
       rb > 0
@@ -146,7 +145,6 @@ export function barBody(
     const outer = roundedRectPath(g.x, g.y, g.w, g.h, rx);
     parts.push(`<clipPath id="lgbody-${t.id}"><path d="${inner}"/></clipPath>`);
     parts.push(`<clipPath id="lgring-${t.id}"><path d="${outer} ${ringInner}" clip-rule="evenodd"/></clipPath>`);
-    parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
     parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
     parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="2"/>`);
     parts.push(
@@ -175,9 +173,9 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
     if (x < g.x || x > g.x + g.w) continue;
     const t = (x - cx) / (g.w / 2);
     const o = bv * t * t * t;
-    // 折射集中在上下边缘（rim），中段保持直
+    // 单弧弓形：中段偏移最大、两端归零（不是 S/波浪）
     out.push(
-      `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h * 0.15} ${x} ${g.y + g.h * 0.35} ${x} ${g.y + g.h * 0.5} C${x} ${g.y + g.h * 0.65} ${x + o} ${g.y + g.h * 0.85} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
+      `<path d="M${x} ${g.y} C${x + o} ${g.y + g.h * 0.25} ${x + o} ${g.y + g.h * 0.75} ${x} ${g.y + g.h}" fill="none" stroke="${stroke}"/>`,
     );
   }
   for (const y of ys) {
@@ -185,7 +183,7 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
     const u = (y - cy) / (g.h / 2);
     const o = bh * u * u * u;
     out.push(
-      `<path d="M${g.x} ${y} C${g.x + g.w * 0.15} ${y + o} ${g.x + g.w * 0.35} ${y} ${g.x + g.w * 0.5} ${y} C${g.x + g.w * 0.65} ${y} ${g.x + g.w * 0.85} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
+      `<path d="M${g.x} ${y} C${g.x + g.w * 0.25} ${y + o} ${g.x + g.w * 0.75} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
     );
   }
   return out.join('');

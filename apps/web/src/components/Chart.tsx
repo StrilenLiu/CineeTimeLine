@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { MouseEvent as RMouseEvent, PointerEvent as RPointerEvent, RefObject } from 'react';
-import { addDaysISO, dateToX, diffDays, taskDurationDays, todayISO, xToISO } from '@cinee/core';
+import { addDaysISO, dateToX, diffDays, resolveBorderColor, taskDurationDays, todayISO, xToISO } from '@cinee/core';
 import type { HeaderModel, Task } from '@cinee/core';
 import { useStore } from '../store';
 import { resolveTheme, useSettings } from '../settings';
@@ -357,6 +357,49 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     })
     .join('');
   const baseBg = <rect x={0} y={0} width={width} height={height} style={{ fill: 'var(--bg)' }} />;
+  const renderBar = (r: Extract<Row, { type: 'task' }>) => {
+    const task = r.task;
+    const x = dateToX(task.start, originISO, pxPerDay);
+    const w = taskDurationDays(task) * pxPerDay;
+    const y = r.y + (r.h - barH) / 2;
+    const selected = selectedSet.has(task.id);
+    const inside = w >= 90;
+    const off = freeOff(task.id, r.y, r.h);
+    const label = task.name.length > 24 ? task.name.slice(0, 23) + '…' : task.name;
+    const rx = (task.radius * barH) / 2;
+    return (
+      <g
+        key={task.id}
+        className={'task-bar' + (selected ? ' selected' : '')}
+        transform={off.dx !== 0 || off.dy !== 0 ? `translate(${off.dx} ${off.dy})` : undefined}
+        onPointerDown={(e) => barPointerDown(e, task)}
+        onPointerMove={barPointerMove}
+        onPointerUp={(e) => barPointerUp(e, task)}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        <g
+          dangerouslySetInnerHTML={{
+            __html: barBody(task, { x, y, w, h: barH }, label, inside, 'var(--text-soft)', theme),
+          }}
+        />
+        <rect className="handle" x={x} y={y} width={HANDLE} height={barH} fill="transparent" />
+        <rect className="handle" x={x + w - HANDLE} y={y} width={HANDLE} height={barH} fill="transparent" />
+        {selected && (
+          <rect
+            x={x - 2.5}
+            y={y - 2.5}
+            width={w + 5}
+            height={barH + 5}
+            rx={rx + 2.5}
+            fill="none"
+            style={{ stroke: 'var(--accent)' }}
+            strokeWidth={1.5}
+            pointerEvents="none"
+          />
+        )}
+      </g>
+    );
+  };
   const bgFills = (
     <>
       {rows.map((r) =>
@@ -417,50 +460,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
       {todayX >= 0 && todayX <= width && (
         <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
       )}
-      {rows.map((r) => {
-        if (r.type !== 'task') return null;
-        const task = r.task;
-        const x = dateToX(task.start, originISO, pxPerDay);
-        const w = taskDurationDays(task) * pxPerDay;
-        const y = r.y + (r.h - barH) / 2;
-        const selected = selectedSet.has(task.id);
-        const inside = w >= 90;
-        const off = freeOff(task.id, r.y, r.h);
-        const label = task.name.length > 24 ? task.name.slice(0, 23) + '…' : task.name;
-        const rx = (task.radius * barH) / 2;
-        return (
-          <g
-            key={task.id}
-            className={'task-bar' + (selected ? ' selected' : '')}
-            transform={off.dx !== 0 || off.dy !== 0 ? `translate(${off.dx} ${off.dy})` : undefined}
-            onPointerDown={(e) => barPointerDown(e, task)}
-            onPointerMove={barPointerMove}
-            onPointerUp={(e) => barPointerUp(e, task)}
-            onDoubleClick={(e) => e.stopPropagation()}
-          >
-            <g
-              dangerouslySetInnerHTML={{
-                __html: barBody(task, { x, y, w, h: barH }, label, inside, 'var(--text-soft)', theme),
-              }}
-            />
-            <rect className="handle" x={x} y={y} width={HANDLE} height={barH} fill="transparent" />
-            <rect className="handle" x={x + w - HANDLE} y={y} width={HANDLE} height={barH} fill="transparent" />
-            {selected && (
-              <rect
-                x={x - 2.5}
-                y={y - 2.5}
-                width={w + 5}
-                height={barH + 5}
-                rx={rx + 2.5}
-                fill="none"
-                style={{ stroke: 'var(--accent)' }}
-                strokeWidth={1.5}
-                pointerEvents="none"
-              />
-            )}
-          </g>
-        );
-      })}
+      {solidRows.map(renderBar)}
       {holeRows.map((r) => {
         const off = freeOff(r.task.id, r.y, r.h);
         const x = dateToX(r.task.start, originISO, pxPerDay);
@@ -470,18 +470,37 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const vy = y + off.dy;
         const vcx = vx + w / 2;
         const vcy = vy + barH / 2;
-        const glassStyle = { mixBlendMode: 'overlay', opacity: 0.6, pointerEvents: 'none' } as const;
+        const tintStyle = { mixBlendMode: 'color', opacity: r.task.opacity, pointerEvents: 'none' } as const;
         const vclip = <rect x={vx} y={vy} width={w} height={barH} rx={(r.task.radius * barH) / 2} />;
+        const tint = (
+          <>
+            <rect x={vx} y={vy} width={w} height={barH} rx={(r.task.radius * barH) / 2} fill={r.task.color} style={tintStyle} />
+            {r.task.borderWidth > 0 && (
+              <rect
+                x={vx}
+                y={vy}
+                width={w}
+                height={barH}
+                rx={(r.task.radius * barH) / 2}
+                fill="none"
+                stroke={resolveBorderColor(r.task, theme)}
+                strokeWidth={r.task.borderWidth}
+                pointerEvents="none"
+              />
+            )}
+          </>
+        );
         if (r.task.fill.type === 'frosted') {
           return (
             <g key={'fr' + r.task.id}>
               <clipPath id={`frv-${r.task.id}`}>{vclip}</clipPath>
-              <g clipPath={`url(#frv-${r.task.id})`} style={glassStyle} filter="url(#fr-blur)">
+              <g clipPath={`url(#frv-${r.task.id})`} filter="url(#fr-blur)">
                 {baseBg}
                 {bgFills}
                 {bgLines}
                 <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
               </g>
+              {tint}
             </g>
           );
         }
@@ -489,12 +508,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           <g key={'lg' + r.task.id}>
             <clipPath id={`lgv-${r.task.id}`}>{vclip}</clipPath>
             <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
-              <g style={glassStyle}>
-                <g transform={`translate(${vcx} ${vcy}) scale(1.15) translate(${-vcx} ${-vcy})`}>
-                  {baseBg}
-                  {bgFills}
-                  <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
-                </g>
+              <g transform={`translate(${vcx} ${vcy}) scale(1.15) translate(${-vcx} ${-vcy})`}>
+                {baseBg}
+                {bgFills}
+                <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
               </g>
               <g
                 dangerouslySetInnerHTML={{
@@ -507,9 +524,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 }}
               />
             </g>
+            {tint}
           </g>
         );
       })}
+      {holeRows.map(renderBar)}
       {marquee && (
         <rect
           x={Math.min(marquee.x0, marquee.x1)}
