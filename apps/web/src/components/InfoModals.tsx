@@ -39,6 +39,23 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.17.0',
+      date: '2026-11-22',
+      items: [
+        '修复折射伪造颜色：弯曲线改用真实背景网格色（深灰），不再画亮白线',
+        '水色果冻底边保持直线，左下/右下圆角加大',
+      ],
+    },
+    {
+      version: '0.16.0',
+      date: '2026-11-22',
+      items: [
+        '水色果冻高光底部改大半椭圆弧，圆角再翻倍更圆润',
+        '液态玻璃真物理折射：条内渲染被透镜放大的完整底层场景（其它任务条/色块/网格都扭曲）',
+        '磨砂玻璃整体模糊底层场景（含其它任务条）',
+      ],
+    },
+    {
       version: '0.15.0',
       date: '2026-11-22',
       items: [
@@ -190,6 +207,23 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.17.0',
+      date: '2026-11-22',
+      items: [
+        'Fixed invented refraction color: lensed lines use the real background grid color, not white',
+        'Aqua bottom edge stays straight with larger bottom-left/right corner radii',
+      ],
+    },
+    {
+      version: '0.16.0',
+      date: '2026-11-22',
+      items: [
+        'Aqua highlight bottom uses large half-ellipse arc, radius doubled, rounder',
+        'Liquid Glass true physical refraction: lens-magnified full underlying scene (other bars / blocks / grid all warp)',
+        'Frosted glass blurs the whole underlying scene including other bars',
+      ],
+    },
     {
       version: '0.15.0',
       date: '2026-11-22',

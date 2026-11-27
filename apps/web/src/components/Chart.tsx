@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensedGrid, FROST_BLUR_DEF, LIQUID_BLUR_DEF, LIQUID_EDGE_BLUR_DEF } from '../fill';
+import { barBody, barDefs, lensedGrid, FROST_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -343,6 +343,20 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'frosted',
   );
   const holeRows = [...liquidRows, ...frostRows];
+  const solidRows = rows.filter(
+    (r): r is Extract<Row, { type: 'task' }> =>
+      r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',
+  );
+  const otherBodies = solidRows
+    .map((r) => {
+      const x = dateToX(r.task.start, originISO, pxPerDay);
+      const w = taskDurationDays(r.task) * pxPerDay;
+      const y = r.y + (r.h - barH) / 2;
+      const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
+      return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
+    })
+    .join('');
+  const baseBg = <rect x={0} y={0} width={width} height={height} style={{ fill: 'var(--bg)' }} />;
   const bgFills = (
     <>
       {rows.map((r) =>
@@ -382,8 +396,6 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         dangerouslySetInnerHTML={{
           __html:
             rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('') +
-            LIQUID_BLUR_DEF +
-            LIQUID_EDGE_BLUR_DEF +
             FROST_BLUR_DEF +
             (holeRows.length
               ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/>${holeRows
@@ -454,37 +466,43 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const x = dateToX(r.task.start, originISO, pxPerDay);
         const w = taskDurationDays(r.task) * pxPerDay;
         const y = r.y + (r.h - barH) / 2;
-        const cx = x + w / 2;
-        const cy = y + barH / 2;
-        const glassStyle = { mixBlendMode: 'overlay', opacity: 0.35, pointerEvents: 'none' } as const;
-        const tf = `translate(${off.dx} ${off.dy})`;
+        const vx = x + off.dx;
+        const vy = y + off.dy;
+        const vcx = vx + w / 2;
+        const vcy = vy + barH / 2;
+        const glassStyle = { mixBlendMode: 'overlay', opacity: 0.6, pointerEvents: 'none' } as const;
+        const vclip = <rect x={vx} y={vy} width={w} height={barH} rx={(r.task.radius * barH) / 2} />;
         if (r.task.fill.type === 'frosted') {
           return (
-            <g key={'fr' + r.task.id} transform={tf} style={glassStyle} clipPath={`url(#fr-${r.task.id})`} filter="url(#fr-blur)">
-              {bgFills}
-              {bgLines}
+            <g key={'fr' + r.task.id}>
+              <clipPath id={`frv-${r.task.id}`}>{vclip}</clipPath>
+              <g clipPath={`url(#frv-${r.task.id})`} style={glassStyle} filter="url(#fr-blur)">
+                {baseBg}
+                {bgFills}
+                {bgLines}
+                <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
+              </g>
             </g>
           );
         }
         return (
           <g key={'lg' + r.task.id}>
-            <g transform={tf} style={glassStyle}>
-              <g clipPath={`url(#lgbody-${r.task.id})`}>{bgFills}</g>
-              <g clipPath={`url(#lgring-${r.task.id})`}>
-                <g transform={`translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})`}>{bgFills}</g>
-              </g>
-            </g>
-            <clipPath id={`lgv-${r.task.id}`}>
-              <rect x={x + off.dx} y={y + off.dy} width={w} height={barH} rx={(r.task.radius * barH) / 2} />
-            </clipPath>
+            <clipPath id={`lgv-${r.task.id}`}>{vclip}</clipPath>
             <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
+              <g style={glassStyle}>
+                <g transform={`translate(${vcx} ${vcy}) scale(1.15) translate(${-vcx} ${-vcy})`}>
+                  {baseBg}
+                  {bgFills}
+                  <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
+                </g>
+              </g>
               <g
                 dangerouslySetInnerHTML={{
                   __html: lensedGrid(
-                    { x: x + off.dx, y: y + off.dy, w, h: barH },
+                    { x: vx, y: vy, w, h: barH },
                     [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
                     rows.map((rr) => rr.y + rr.h),
-                    theme === 'dark' ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)',
+                    'var(--grid)',
                   ),
                 }}
               />

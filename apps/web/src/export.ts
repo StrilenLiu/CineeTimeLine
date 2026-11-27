@@ -82,6 +82,20 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       bgLines.push(`<line x1="0" y1="${r.y + r.h}" x2="${chartW}" y2="${r.y + r.h}" stroke="${p.rowline}"/>`);
     }
   }
+  const solidRows = rows.filter(
+    (r): r is Extract<Row, { type: 'task' }> =>
+      r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',
+  );
+  const otherBodies = solidRows
+    .map((r) => {
+      const x = dateToX(r.task.start, origin, o.pxPerDay);
+      const w = taskDurationDays(r.task) * o.pxPerDay;
+      const y = r.y + (r.h - barH) / 2;
+      const label = fitText(r.task.name, w >= 90 ? w - 20 : 200, 12);
+      return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
+    })
+    .join('');
+  const baseBg = `<rect x="0" y="0" width="${chartW}" height="${bodyH}" fill="${p.bg}"/>`;
   const fg: string[] = [];
   if (o.showToday && todayX >= 0 && todayX <= chartW) {
     fg.push(`<line x1="${todayX}" y1="0" x2="${todayX}" y2="${bodyH}" stroke="${p.today}" stroke-width="1.5"/>`);
@@ -119,7 +133,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   );
   parts.push(`<g transform="${tf}"${holeRows.length ? ' mask="url(#lg-hole)"' : ''}>${bgFills.join('')}${bgLines.join('')}</g>`);
   parts.push(`<g transform="${tf}">${fg.join('')}</g>`);
-  const glassAttr = ' style="mix-blend-mode:overlay" opacity="0.35"';
+  const glassAttr = ' style="mix-blend-mode:overlay" opacity="0.6"';
   for (const r of holeRows) {
     const x = dateToX(r.task.start, origin, o.pxPerDay);
     const w = taskDurationDays(r.task) * o.pxPerDay;
@@ -127,23 +141,19 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const cx = x + w / 2;
     const cy = y + barH / 2;
     if (r.task.fill.type === 'frosted') {
+      parts.push(`<clipPath id="frv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}"/></clipPath>`);
       parts.push(
-        `<g transform="${tf}"${glassAttr} clip-path="url(#fr-${r.task.id})" filter="url(#fr-blur)">${bgFills.join('')}${bgLines.join('')}</g>`,
+        `<g transform="${tf}"${glassAttr} clip-path="url(#frv-${r.task.id})" filter="url(#fr-blur)">${baseBg}${bgFills.join('')}${bgLines.join('')}${otherBodies}</g>`,
       );
       continue;
     }
+    parts.push(`<clipPath id="lgv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${(r.task.radius * barH) / 2}"/></clipPath>`);
     parts.push(
-      `<g transform="${tf}"${glassAttr} clip-path="url(#lgbody-${r.task.id})">${bgFills.join('')}</g>`,
-    );
-    parts.push(
-      `<g transform="${tf}"${glassAttr} clip-path="url(#lgring-${r.task.id})"><g transform="translate(${cx} ${cy}) scale(2) translate(${-cx} ${-cy})">${bgFills.join('')}</g></g>`,
-    );
-    parts.push(
-      `<g transform="${tf}" clip-path="url(#lgbody-${r.task.id})">${lensedGrid(
+      `<g transform="${tf}" clip-path="url(#lgv-${r.task.id})"><g${glassAttr}><g transform="translate(${cx} ${cy}) scale(1.15) translate(${-cx} ${-cy})">${baseBg}${bgFills.join('')}${otherBodies}</g></g>${lensedGrid(
         { x, y, w, h: barH },
         [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
         rows.map((rr) => rr.y + rr.h),
-        o.theme === 'dark' ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)',
+        p.grid,
       )}</g>`,
     );
   }

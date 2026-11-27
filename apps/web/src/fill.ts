@@ -129,11 +129,16 @@ export function barBody(
       `M${sx + rt} ${sy} H${sx + sw - rt} A${rt} ${rt} 0 0 1 ${sx + sw} ${sy + rt} ` +
       `V${sy + g.h} H${sx} V${sy + rt} A${rt} ${rt} 0 0 1 ${sx + rt} ${sy} Z`;
     parts.push(`<clipPath id="aqin-${t.id}"><path d="${clip}"/></clipPath>`);
-    // 底部正圆弧（rx=ry=sh/2），更大更圆润
-    const shineRx = rx > 0 ? sh / 2 : 1;
-    parts.push(
-      `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="${shineRx}" fill="url(#aqs-${t.id})" clip-path="url(#aqin-${t.id})"/>`,
-    );
+    // 底边保持直线，左下/右下大圆角（rb≈sh），顶部同心小圆角，切线衔接
+    const srt = Math.max(0, Math.min(rx - mx, sh * 0.15));
+    const rb = rx > 0 ? sh - srt : 0;
+    const shine =
+      rb > 0
+        ? `M${sx + srt} ${sy} H${sx + sw - srt} A${srt} ${srt} 0 0 1 ${sx + sw} ${sy + srt} ` +
+          `V${sy + sh - rb} A${rb} ${rb} 0 0 1 ${sx + sw - rb} ${sy + sh} H${sx + rb} ` +
+          `A${rb} ${rb} 0 0 1 ${sx} ${sy + sh - rb} V${sy + srt} A${srt} ${srt} 0 0 1 ${sx + srt} ${sy} Z`
+        : `M${sx} ${sy} H${sx + sw} V${sy + sh} H${sx} Z`;
+    parts.push(`<path d="${shine}" fill="url(#aqs-${t.id})" clip-path="url(#aqin-${t.id})"/>`);
   } else if (f.type === 'liquid') {
     // 折射环（外减内）与中心模糊区 clip；背景放大/模糊层由 Chart/导出渲染
     const inner = roundedRectPath(g.x + 2, g.y + 2, Math.max(0, g.w - 4), Math.max(0, g.h - 4), Math.max(0, rx - 2));
