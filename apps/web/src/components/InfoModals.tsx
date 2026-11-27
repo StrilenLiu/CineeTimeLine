@@ -39,6 +39,13 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.20.0',
+      date: '2026-11-28',
+      items: [
+        '折射统一扭曲场：周末色块/组行边缘与网格线共用同一弓形函数，重叠元素折射后仍重叠不分离',
+      ],
+    },
+    {
       version: '0.19.0',
       date: '2026-11-28',
       items: [
@@ -225,6 +232,13 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.20.0',
+      date: '2026-11-28',
+      items: [
+        'Unified warp field: weekend/group block edges share the same bow function as grid lines, so overlapping elements stay overlapping after refraction',
+      ],
+    },
     {
       version: '0.19.0',
       date: '2026-11-28',

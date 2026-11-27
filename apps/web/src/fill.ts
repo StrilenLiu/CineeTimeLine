@@ -163,10 +163,11 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
   const cy = g.y + g.h / 2;
   const bv = Math.min(18, g.w * 0.25);
   const bh = Math.min(10, g.h * 0.7);
+  const cl = (v: number) => Math.max(-1, Math.min(1, v));
   const out: string[] = [];
   for (const x of xs) {
     if (x < g.x || x > g.x + g.w) continue;
-    const t = (x - cx) / (g.w / 2);
+    const t = cl((x - cx) / (g.w / 2));
     const o = bv * t * t * t;
     // 单弧弓形：中段偏移最大、两端归零（不是 S/波浪）
     out.push(
@@ -175,13 +176,44 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
   }
   for (const y of ys) {
     if (y < g.y || y > g.y + g.h) continue;
-    const u = (y - cy) / (g.h / 2);
+    const u = cl((y - cy) / (g.h / 2));
     const o = bh * u * u * u;
     out.push(
       `<path d="M${g.x} ${y} C${g.x + g.w * 0.25} ${y + o} ${g.x + g.w * 0.75} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
     );
   }
   return out.join('');
+}
+
+/** 与 lensedGrid 同一扭曲场的弯曲矩形（色块/组行），保证与网格线重叠不分离 */
+export function warpedRect(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  gcx: number,
+  gcy: number,
+  gw: number,
+  gh: number,
+  fill: string,
+): string {
+  const bv = Math.min(18, gw * 0.25);
+  const bh = Math.min(10, gh * 0.7);
+  const cl = (v: number) => Math.max(-1, Math.min(1, v));
+  const tl = cl((x - gcx) / (gw / 2));
+  const tr = cl((x + w - gcx) / (gw / 2));
+  const ut = cl((y - gcy) / (gh / 2));
+  const ub = cl((y + h - gcy) / (gh / 2));
+  const oL = bv * tl * tl * tl;
+  const oR = bv * tr * tr * tr;
+  const oT = bh * ut * ut * ut;
+  const oB = bh * ub * ub * ub;
+  const d =
+    `M${x} ${y} C${x + w * 0.25} ${y + oT} ${x + w * 0.75} ${y + oT} ${x + w} ${y} ` +
+    `C${x + w + oR} ${y + h * 0.25} ${x + w + oR} ${y + h * 0.75} ${x + w} ${y + h} ` +
+    `C${x + w * 0.75} ${y + h + oB} ${x + w * 0.25} ${y + h + oB} ${x} ${y + h} ` +
+    `C${x + oL} ${y + h * 0.75} ${x + oL} ${y + h * 0.25} ${x} ${y} Z`;
+  return `<path d="${d}" fill="${fill}"/>`;
 }
 
 /** 被透镜扭曲的其它任务条：四边弓形弯曲（真实颜色），用于玻璃条内折射层 */
@@ -195,10 +227,11 @@ export function warpedBar(
 ): string {
   const bv = Math.min(18, gw * 0.25);
   const bh = Math.min(10, gh * 0.7);
-  const tl = (g.x - gcx) / (gw / 2);
-  const tr = (g.x + g.w - gcx) / (gw / 2);
-  const ut = (g.y - gcy) / (gh / 2);
-  const ub = (g.y + g.h - gcy) / (gh / 2);
+  const cl = (v: number) => Math.max(-1, Math.min(1, v));
+  const tl = cl((g.x - gcx) / (gw / 2));
+  const tr = cl((g.x + g.w - gcx) / (gw / 2));
+  const ut = cl((g.y - gcy) / (gh / 2));
+  const ub = cl((g.y + g.h - gcy) / (gh / 2));
   const oL = bv * tl * tl * tl;
   const oR = bv * tr * tr * tr;
   const oT = bh * ut * ut * ut;

@@ -2,7 +2,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDur
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, lensedGrid, warpedBar, FROST_BLUR_DEF } from './fill';
+import { barBody, barDefs, lensedGrid, warpedBar, warpedRect, FROST_BLUR_DEF } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -176,8 +176,14 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         ),
       )
       .join('');
+    const warpedFills =
+      rows
+        .filter((rr) => rr.type === 'group')
+        .map((rr) => warpedRect(0, rr.y, chartW, rr.h, cx, cy, w, barH, p.soft))
+        .join('') +
+      header.weekends.map((wk) => warpedRect(wk.x, 0, wk.width, bodyH, cx, cy, w, barH, p.weekend)).join('');
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgv-${r.task.id})">${baseBg}${bgFills.join('')}${lensedGrid(
+      `<g transform="${tf}" clip-path="url(#lgv-${r.task.id})">${baseBg}${warpedFills}${lensedGrid(
         { x, y, w, h: barH },
         [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
         rows.map((rr) => rr.y + rr.h),

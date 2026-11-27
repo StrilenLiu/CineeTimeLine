@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensedGrid, warpedBar, FROST_BLUR_DEF } from '../fill';
+import { barBody, barDefs, lensedGrid, warpedBar, warpedRect, FROST_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -509,7 +509,18 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             <clipPath id={`lgv-${r.task.id}`}>{vclip}</clipPath>
             <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
               {baseBg}
-              {bgFills}
+              <g
+                dangerouslySetInnerHTML={{
+                  __html:
+                    rows
+                      .filter((rr) => rr.type === 'group')
+                      .map((rr) => warpedRect(0, rr.y, width, rr.h, vcx, vcy, w, barH, 'var(--bg-soft)'))
+                      .join('') +
+                    header.weekends
+                      .map((wk) => warpedRect(wk.x, 0, wk.width, height, vcx, vcy, w, barH, 'var(--bg-weekend)'))
+                      .join(''),
+                }}
+              />
               <g
                 dangerouslySetInnerHTML={{
                   __html: lensedGrid(
