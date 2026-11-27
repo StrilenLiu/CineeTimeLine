@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensedGrid, FROST_BLUR_DEF } from '../fill';
+import { barBody, barDefs, lensedGrid, warpedBar, FROST_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -508,11 +508,8 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           <g key={'lg' + r.task.id}>
             <clipPath id={`lgv-${r.task.id}`}>{vclip}</clipPath>
             <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
-              <g transform={`translate(${vcx} ${vcy}) scale(1.15) translate(${-vcx} ${-vcy})`}>
-                {baseBg}
-                {bgFills}
-                <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
-              </g>
+              {baseBg}
+              {bgFills}
               <g
                 dangerouslySetInnerHTML={{
                   __html: lensedGrid(
@@ -521,6 +518,28 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                     rows.map((rr) => rr.y + rr.h),
                     'var(--grid)',
                   ),
+                }}
+              />
+              <g
+                dangerouslySetInnerHTML={{
+                  __html: solidRows
+                    .filter((sr) => {
+                      const sx0 = dateToX(sr.task.start, originISO, pxPerDay);
+                      const sw0 = taskDurationDays(sr.task) * pxPerDay;
+                      const sy0 = sr.y + (sr.h - barH) / 2;
+                      return sx0 < vx + w && sx0 + sw0 > vx && sy0 < vy + barH && sy0 + barH > vy;
+                    })
+                    .map((sr) =>
+                      warpedBar(
+                        sr.task,
+                        { x: dateToX(sr.task.start, originISO, pxPerDay), y: sr.y + (sr.h - barH) / 2, w: taskDurationDays(sr.task) * pxPerDay, h: barH },
+                        vcx,
+                        vcy,
+                        w,
+                        barH,
+                      ),
+                    )
+                    .join(''),
                 }}
               />
             </g>

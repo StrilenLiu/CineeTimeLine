@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.19.0',
+      date: '2026-11-28',
+      items: [
+        '水色果冻高光改统一圆角胶囊条，四角圆润过渡无折角',
+        '折射层序修正：弯曲网格线在其它任务条之后（不再线压条）',
+        '其它任务条本身也被透镜弯曲（四边弓形），真实颜色',
+      ],
+    },
+    {
       version: '0.18.0',
       date: '2026-11-28',
       items: [
@@ -216,6 +225,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.19.0',
+      date: '2026-11-28',
+      items: [
+        'Aqua highlight uses uniform-radius capsule strip, smooth corners without kinks',
+        'Refraction layering fixed: bent grid lines render behind other task bars',
+        'Other task bars themselves are lens-bent (bowed edges), real colors',
+      ],
+    },
     {
       version: '0.18.0',
       date: '2026-11-28',
