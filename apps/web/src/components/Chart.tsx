@@ -528,6 +528,8 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                     [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
                     rows.map((rr) => rr.y + rr.h),
                     'var(--grid)',
+                    todayX,
+                    'var(--today)',
                   ),
                 }}
               />
@@ -548,6 +550,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                         vcy,
                         w,
                         barH,
+                        r.task.color,
                       ),
                     )
                     .join(''),

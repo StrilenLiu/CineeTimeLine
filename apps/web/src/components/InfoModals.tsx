@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.21.0',
+      date: '2026-11-28',
+      items: [
+        '折射底层胶囊条保留圆角（弯曲胶囊而非方形）',
+        '透过玻璃的底层条颜色向玻璃色偏移（蓝透过紫玻璃偏紫）',
+        '红色今日线纳入折射：条内显示弯曲的红色竖线（不再消失）',
+      ],
+    },
+    {
       version: '0.20.0',
       date: '2026-11-28',
       items: [
@@ -232,6 +241,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.21.0',
+      date: '2026-11-28',
+      items: [
+        'Refracted underlying capsule bars keep rounded corners (bent capsule, not square)',
+        'Underlying bar color shifts toward glass color through the glass (blue through purple looks purple)',
+        'Red today line included in refraction: bent red vertical line inside bar (no longer missing)',
+      ],
+    },
     {
       version: '0.20.0',
       date: '2026-11-28',

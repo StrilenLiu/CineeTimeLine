@@ -158,7 +158,14 @@ export function barBody(
 }
 
 /** 折射弯曲线：把条体背后的网格线画成向外鼓的曲线（实时随缩放/滚动重算） */
-export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: string): string {
+export function lensedGrid(
+  g: BarGeom,
+  xs: number[],
+  ys: number[],
+  stroke: string,
+  todayX?: number,
+  todayStroke?: string,
+): string {
   const cx = g.x + g.w / 2;
   const cy = g.y + g.h / 2;
   const bv = Math.min(18, g.w * 0.25);
@@ -180,6 +187,13 @@ export function lensedGrid(g: BarGeom, xs: number[], ys: number[], stroke: strin
     const o = bh * u * u * u;
     out.push(
       `<path d="M${g.x} ${y} C${g.x + g.w * 0.25} ${y + o} ${g.x + g.w * 0.75} ${y + o} ${g.x + g.w} ${y}" fill="none" stroke="${stroke}"/>`,
+    );
+  }
+  if (todayX !== undefined && todayStroke && todayX >= g.x && todayX <= g.x + g.w) {
+    const t = cl((todayX - cx) / (g.w / 2));
+    const o = bv * t * t * t;
+    out.push(
+      `<path d="M${todayX} ${g.y} C${todayX + o} ${g.y + g.h * 0.25} ${todayX + o} ${g.y + g.h * 0.75} ${todayX} ${g.y + g.h}" fill="none" stroke="${todayStroke}" stroke-width="1.5"/>`,
     );
   }
   return out.join('');
@@ -216,7 +230,7 @@ export function warpedRect(
   return `<path d="${d}" fill="${fill}"/>`;
 }
 
-/** 被透镜扭曲的其它任务条：四边弓形弯曲（真实颜色），用于玻璃条内折射层 */
+/** 被透镜扭曲的其它任务条：圆角胶囊+四边弓形弯曲，颜色向玻璃色偏移（透过偏玻璃色） */
 export function warpedBar(
   t: Task,
   g: BarGeom,
@@ -224,6 +238,7 @@ export function warpedBar(
   gcy: number,
   gw: number,
   gh: number,
+  glassColor?: string,
 ): string {
   const bv = Math.min(18, gw * 0.25);
   const bh = Math.min(10, gh * 0.7);
@@ -237,12 +252,32 @@ export function warpedBar(
   const oT = bh * ut * ut * ut;
   const oB = bh * ub * ub * ub;
   const { x, y, w, h } = g;
+  const rx = Math.min((t.radius * h) / 2, w / 2, h / 2);
   const d =
-    `M${x} ${y} C${x + w * 0.25} ${y + oT} ${x + w * 0.75} ${y + oT} ${x + w} ${y} ` +
-    `C${x + w + oR} ${y + h * 0.25} ${x + w + oR} ${y + h * 0.75} ${x + w} ${y + h} ` +
-    `C${x + w * 0.75} ${y + h + oB} ${x + w * 0.25} ${y + h + oB} ${x} ${y + h} ` +
-    `C${x + oL} ${y + h * 0.75} ${x + oL} ${y + h * 0.25} ${x} ${y} Z`;
-  const fill = t.fill.type === 'gradient' ? `url(#g-${t.id})` : t.color;
+    `M${x + rx} ${y} C${x + w * 0.25} ${y + oT} ${x + w * 0.75} ${y + oT} ${x + w - rx} ${y} ` +
+    `A${rx} ${rx} 0 0 1 ${x + w} ${y + rx} ` +
+    `C${x + w + oR} ${y + h * 0.25} ${x + w + oR} ${y + h * 0.75} ${x + w} ${y + h - rx} ` +
+    `A${rx} ${rx} 0 0 1 ${x + w - rx} ${y + h} ` +
+    `C${x + w * 0.75} ${y + h + oB} ${x + w * 0.25} ${y + h + oB} ${x + rx} ${y + h} ` +
+    `A${rx} ${rx} 0 0 1 ${x} ${y + h - rx} ` +
+    `C${x + oL} ${y + h * 0.75} ${x + oL} ${y + h * 0.25} ${x} ${y + rx} ` +
+    `A${rx} ${rx} 0 0 1 ${x + rx} ${y} Z`;
+  const base = t.fill.type === 'gradient' ? t.color : t.color;
+  const fill = glassColor ? mixHex(base, glassColor, 0.45) : base;
   const op = t.fill.type === 'frosted' || t.fill.type === 'refract' ? 0.5 : t.opacity;
   return `<path d="${d}" fill="${fill}" fill-opacity="${op}"/>`;
+}
+
+function mixHex(a: string, b: string, f: number): string {
+  const pa = a.replace('#', '');
+  const pb = b.replace('#', '');
+  if (pa.length !== 6 || pb.length !== 6) return a;
+  const ch = (i: number) => {
+    const va = parseInt(pa.slice(i, i + 2), 16);
+    const vb = parseInt(pb.slice(i, i + 2), 16);
+    return Math.round(va + (vb - va) * f)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${ch(0)}${ch(2)}${ch(4)}`;
 }

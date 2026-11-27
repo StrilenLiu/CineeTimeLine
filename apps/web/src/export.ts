@@ -173,6 +173,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
           cy,
           w,
           barH,
+          r.task.color,
         ),
       )
       .join('');
@@ -188,6 +189,8 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
         rows.map((rr) => rr.y + rr.h),
         p.grid,
+        o.showToday ? todayX : undefined,
+        p.today,
       )}${warped}</g>`,
     );
     parts.push(`<g transform="${tf}">${tint}</g>`);
