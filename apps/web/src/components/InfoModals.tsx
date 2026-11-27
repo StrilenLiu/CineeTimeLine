@@ -39,6 +39,14 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.22.0',
+      date: '2026-11-28',
+      items: [
+        '折射改用单一 feDisplacementMap 连续位移场作用于整个背景副本',
+        '所有元素相干扭曲，圆角端部不再出现叶状/接缝怪形',
+      ],
+    },
+    {
       version: '0.21.0',
       date: '2026-11-28',
       items: [
@@ -241,6 +249,14 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.22.0',
+      date: '2026-11-28',
+      items: [
+        'Refraction now uses a single feDisplacementMap continuous field over the whole background copy',
+        'All elements warp coherently; no leaf/seam artifacts at rounded caps',
+      ],
+    },
     {
       version: '0.21.0',
       date: '2026-11-28',

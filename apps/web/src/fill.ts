@@ -199,6 +199,22 @@ export function lensedGrid(
   return out.join('');
 }
 
+/** 统一透镜位移场贴图（径向 R=G → 连续相干扭曲，端部无接缝/怪形） */
+export const LENS_MAP_URI =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><radialGradient id="l" cx="50%" cy="50%" r="72%"><stop offset="0" stop-color="#7f7f7f"/><stop offset="0.55" stop-color="#8a8a8a"/><stop offset="1" stop-color="#b8b8b8"/></radialGradient></defs><rect width="200" height="200" fill="url(#l)"/></svg>',
+  );
+
+export function lensFilterDef(id: string, x: number, y: number, w: number, h: number): string {
+  return (
+    `<filter id="${id}" filterUnits="userSpaceOnUse" x="${x - w * 0.2}" y="${y - h * 0.2}" width="${w * 1.4}" height="${h * 1.4}" primitiveUnits="userSpaceOnUse">` +
+    `<feImage href="${LENS_MAP_URI}" preserveAspectRatio="none" x="${x}" y="${y}" width="${w}" height="${h}" result="m"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="m" scale="16" xChannelSelector="R" yChannelSelector="G"/>` +
+    `</filter>`
+  );
+}
+
 /** 与 lensedGrid 同一扭曲场的弯曲矩形（色块/组行），保证与网格线重叠不分离 */
 export function warpedRect(
   x: number,

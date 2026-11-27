@@ -2,7 +2,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDur
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, lensedGrid, warpedBar, warpedRect, FROST_BLUR_DEF } from './fill';
+import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -132,7 +132,13 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         .join('')}</mask>`
     : '';
   parts.push(
-    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${FROST_BLUR_DEF}${hole}</defs>`,
+    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${FROST_BLUR_DEF}${liquid
+      .map((r) => {
+        const x = dateToX(r.task.start, origin, o.pxPerDay);
+        const y = r.y + (r.h - barH) / 2;
+        return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * o.pxPerDay, barH);
+      })
+      .join('')}${hole}</defs>`,
   );
   parts.push(`<g transform="${tf}"${holeRows.length ? ' mask="url(#lg-hole)"' : ''}>${bgFills.join('')}${bgLines.join('')}</g>`);
   parts.push(`<g transform="${tf}">${fg.join('')}</g>`);
@@ -140,8 +146,6 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const x = dateToX(r.task.start, origin, o.pxPerDay);
     const w = taskDurationDays(r.task) * o.pxPerDay;
     const y = r.y + (r.h - barH) / 2;
-    const cx = x + w / 2;
-    const cy = y + barH / 2;
     const rx = (r.task.radius * barH) / 2;
     const tintAttr = ` style="mix-blend-mode:color" opacity="${r.task.opacity}"`;
     const tint =
@@ -158,40 +162,12 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       continue;
     }
     parts.push(`<clipPath id="lgv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}"/></clipPath>`);
-    const warped = solidRows
-      .filter((sr) => {
-        const sx0 = dateToX(sr.task.start, origin, o.pxPerDay);
-        const sw0 = taskDurationDays(sr.task) * o.pxPerDay;
-        const sy0 = sr.y + (sr.h - barH) / 2;
-        return sx0 < x + w && sx0 + sw0 > x && sy0 < y + barH && sy0 + barH > y;
-      })
-      .map((sr) =>
-        warpedBar(
-          sr.task,
-          { x: dateToX(sr.task.start, origin, o.pxPerDay), y: sr.y + (sr.h - barH) / 2, w: taskDurationDays(sr.task) * o.pxPerDay, h: barH },
-          cx,
-          cy,
-          w,
-          barH,
-          r.task.color,
-        ),
-      )
-      .join('');
-    const warpedFills =
-      rows
-        .filter((rr) => rr.type === 'group')
-        .map((rr) => warpedRect(0, rr.y, chartW, rr.h, cx, cy, w, barH, p.soft))
-        .join('') +
-      header.weekends.map((wk) => warpedRect(wk.x, 0, wk.width, bodyH, cx, cy, w, barH, p.weekend)).join('');
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgv-${r.task.id})">${baseBg}${warpedFills}${lensedGrid(
-        { x, y, w, h: barH },
-        [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
-        rows.map((rr) => rr.y + rr.h),
-        p.grid,
-        o.showToday ? todayX : undefined,
-        p.today,
-      )}${warped}</g>`,
+      `<g transform="${tf}" clip-path="url(#lgv-${r.task.id})"><g filter="url(#lens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${otherBodies}${
+        o.showToday && todayX >= 0 && todayX <= chartW
+          ? `<line x1="${todayX}" y1="0" x2="${todayX}" y2="${bodyH}" stroke="${p.today}" stroke-width="1.5"/>`
+          : ''
+      }</g></g>`,
     );
     parts.push(`<g transform="${tf}">${tint}</g>`);
   }

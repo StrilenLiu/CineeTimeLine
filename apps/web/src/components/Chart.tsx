@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensedGrid, warpedBar, warpedRect, FROST_BLUR_DEF } from '../fill';
+import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF } from '../fill';
 
 const HANDLE = 8;
 
@@ -440,6 +440,14 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           __html:
             rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('') +
             FROST_BLUR_DEF +
+            liquidRows
+              .map((r) => {
+                const off = freeOff(r.task.id, r.y, r.h);
+                const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
+                const y = r.y + (r.h - barH) / 2 + off.dy;
+                return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH);
+              })
+              .join('') +
             (holeRows.length
               ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#fff"/>${holeRows
                   .map((r) => {
@@ -468,8 +476,6 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const y = r.y + (r.h - barH) / 2;
         const vx = x + off.dx;
         const vy = y + off.dy;
-        const vcx = vx + w / 2;
-        const vcy = vy + barH / 2;
         const tintStyle = { mixBlendMode: 'color', opacity: r.task.opacity, pointerEvents: 'none' } as const;
         const vclip = <rect x={vx} y={vy} width={w} height={barH} rx={(r.task.radius * barH) / 2} />;
         const tint = (
@@ -508,54 +514,15 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           <g key={'lg' + r.task.id}>
             <clipPath id={`lgv-${r.task.id}`}>{vclip}</clipPath>
             <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
-              {baseBg}
-              <g
-                dangerouslySetInnerHTML={{
-                  __html:
-                    rows
-                      .filter((rr) => rr.type === 'group')
-                      .map((rr) => warpedRect(0, rr.y, width, rr.h, vcx, vcy, w, barH, 'var(--bg-soft)'))
-                      .join('') +
-                    header.weekends
-                      .map((wk) => warpedRect(wk.x, 0, wk.width, height, vcx, vcy, w, barH, 'var(--bg-weekend)'))
-                      .join(''),
-                }}
-              />
-              <g
-                dangerouslySetInnerHTML={{
-                  __html: lensedGrid(
-                    { x: vx, y: vy, w, h: barH },
-                    [...header.minor.map((s) => s.x), ...header.weekends.flatMap((wk) => [wk.x, wk.x + wk.width])],
-                    rows.map((rr) => rr.y + rr.h),
-                    'var(--grid)',
-                    todayX,
-                    'var(--today)',
-                  ),
-                }}
-              />
-              <g
-                dangerouslySetInnerHTML={{
-                  __html: solidRows
-                    .filter((sr) => {
-                      const sx0 = dateToX(sr.task.start, originISO, pxPerDay);
-                      const sw0 = taskDurationDays(sr.task) * pxPerDay;
-                      const sy0 = sr.y + (sr.h - barH) / 2;
-                      return sx0 < vx + w && sx0 + sw0 > vx && sy0 < vy + barH && sy0 + barH > vy;
-                    })
-                    .map((sr) =>
-                      warpedBar(
-                        sr.task,
-                        { x: dateToX(sr.task.start, originISO, pxPerDay), y: sr.y + (sr.h - barH) / 2, w: taskDurationDays(sr.task) * pxPerDay, h: barH },
-                        vcx,
-                        vcy,
-                        w,
-                        barH,
-                        r.task.color,
-                      ),
-                    )
-                    .join(''),
-                }}
-              />
+              <g filter={`url(#lens-${r.task.id})`}>
+                {baseBg}
+                {bgFills}
+                {bgLines}
+                <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
+                {todayX >= 0 && todayX <= width && (
+                  <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
+                )}
+              </g>
             </g>
             {tint}
           </g>
