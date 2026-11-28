@@ -39,6 +39,13 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.27.0',
+      date: '2026-11-28',
+      items: [
+        '折射改径向对称放大透镜：中心零、边缘向内放大，镜像对称、无露底直线条、无尖角',
+      ],
+    },
+    {
       version: '0.26.0',
       date: '2026-11-28',
       items: [
@@ -282,6 +289,13 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.27.0',
+      date: '2026-11-28',
+      items: [
+        'Refraction switched to radial symmetric magnifying lens: zero at center, inward magnify at edges; mirror-symmetric, no revealed straight lines, no kinks',
+      ],
+    },
     {
       version: '0.26.0',
       date: '2026-11-28',

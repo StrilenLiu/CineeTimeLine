@@ -199,57 +199,33 @@ export function lensedGrid(
   return out.join('');
 }
 
-/** 统一透镜位移场：左右/上下镜像相反、中心零、边缘强、平滑无尖角 */
+/** 统一透镜位移场：径向对称放大（中心零、边缘向内采样放大），镜像对称无露底无尖角 */
 const hex2 = (v: number) =>
   Math.round(Math.max(0, Math.min(1, v)) * 255)
     .toString(16)
     .padStart(2, '0');
-// signed 三次缓动：中心平坦(零变形)、边缘陡(强变形)、左右镜像
-const signedStops = Array.from({ length: 41 }, (_, i) => {
+const radialStops = Array.from({ length: 41 }, (_, i) => {
   const t = i / 40;
-  const u = 2 * t - 1;
-  return `${t}:${hex2(0.5 + 0.5 * u * u * u)}`;
+  // 中心 0.5（零位移），边缘平滑降到 ~0.25（向内放大），平滑无尖角
+  return `${t}:${hex2(0.5 - 0.25 * t * t)}`;
 }).join(',');
-// 正弦 bow：两端 0、中段 1，圆滑无尖角
-const bowStops = Array.from({ length: 41 }, (_, i) => {
-  const t = i / 40;
-  return `${t}:${hex2(Math.sin(Math.PI * t))}`;
-}).join(',');
-const gUri = (stops: string, horiz: boolean, channel: 'r' | 'g') => {
-  const col = (v: string) => (channel === 'r' ? `#${v}0000` : `#00${v}00`);
-  const s = stops
-    .split(',')
-    .map((p) => {
-      const [o, v] = p.split(':');
-      return `<stop offset="${o}" stop-color="${col(v)}"/>`;
-    })
-    .join('');
-  const coords = horiz ? 'x1="0" y1="0" x2="1" y2="0"' : 'x1="0" y1="0" x2="0" y2="1"';
-  return (
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><linearGradient id="g" ${coords}>${s}</linearGradient></defs><rect width="200" height="200" fill="url(#g)"/></svg>`,
-    )
+const LENS_MAP_URI =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><radialGradient id="l" cx="50%" cy="50%" r="72%">${radialStops
+      .split(',')
+      .map((p) => {
+        const [o, v] = p.split(':');
+        return `<stop offset="${o}" stop-color="#${v}${v}${v}"/>`;
+      })
+      .join('')}</radialGradient></defs><rect width="200" height="200" fill="url(#l)"/></svg>`,
   );
-};
-const RH = gUri(signedStops, true, 'r');
-const GV = gUri(signedStops, false, 'g');
-const BY = gUri(bowStops, false, 'r');
-const BX = gUri(bowStops, true, 'g');
 
 export function lensFilterDef(id: string, x: number, y: number, w: number, h: number): string {
-  const img = (href: string, res: string) =>
-    `<feImage href="${href}" preserveAspectRatio="none" x="${x}" y="${y}" width="${w}" height="${h}" result="${res}"/>`;
   return (
     `<filter id="${id}" filterUnits="userSpaceOnUse" x="${x - w * 0.2}" y="${y - h * 0.2}" width="${w * 1.4}" height="${h * 1.4}" primitiveUnits="userSpaceOnUse">` +
-    img(RH, 'rh') +
-    img(BY, 'by') +
-    `<feComposite in="rh" in2="by" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dx"/>` +
-    img(GV, 'gv') +
-    img(BX, 'bx') +
-    `<feComposite in="gv" in2="bx" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dy"/>` +
-    `<feComposite in="dx" in2="dy" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feImage href="${LENS_MAP_URI}" preserveAspectRatio="none" x="${x}" y="${y}" width="${w}" height="${h}" result="m"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="m" scale="32" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
     `<feGaussianBlur in="d" stdDeviation="0.5"/>` +
     `</filter>`
   );
