@@ -205,14 +205,14 @@ const hex2 = (v: number) =>
     .toString(16)
     .padStart(2, '0');
 // signed 三次缓动：中心平坦(零变形)、边缘陡(强变形)、左右镜像
-const signedStops = Array.from({ length: 21 }, (_, i) => {
-  const t = i / 20;
+const signedStops = Array.from({ length: 41 }, (_, i) => {
+  const t = i / 40;
   const u = 2 * t - 1;
   return `${t}:${hex2(0.5 + 0.5 * u * u * u)}`;
 }).join(',');
 // 正弦 bow：两端 0、中段 1，圆滑无尖角
-const bowStops = Array.from({ length: 21 }, (_, i) => {
-  const t = i / 20;
+const bowStops = Array.from({ length: 41 }, (_, i) => {
+  const t = i / 40;
   return `${t}:${hex2(Math.sin(Math.PI * t))}`;
 }).join(',');
 const gUri = (stops: string, horiz: boolean, channel: 'r' | 'g') => {
@@ -249,8 +249,8 @@ export function lensFilterDef(id: string, x: number, y: number, w: number, h: nu
     img(BX, 'bx') +
     `<feComposite in="gv" in2="bx" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dy"/>` +
     `<feComposite in="dx" in2="dy" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
-    `<feGaussianBlur in="d" stdDeviation="0.4"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feGaussianBlur in="d" stdDeviation="0.5"/>` +
     `</filter>`
   );
 }

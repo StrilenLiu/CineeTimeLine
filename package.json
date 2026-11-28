@@ -1,7 +1,7 @@
 {
   "name": "cineetimeline",
   "private": true,
-  "version": "0.25.0",
+  "version": "0.26.0",
   "packageManager": "pnpm@12.6.0",
   "scripts": {
     "dev": "pnpm --filter @cinee/web dev",

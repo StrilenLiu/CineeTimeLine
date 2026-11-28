@@ -39,6 +39,13 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.26.0',
+      date: '2026-11-28',
+      items: [
+        '位移场采样加密到 41 段、强度降为 10、平滑 0.5，弯曲更柔和对称',
+      ],
+    },
+    {
       version: '0.25.0',
       date: '2026-11-28',
       items: [
@@ -275,6 +282,13 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.26.0',
+      date: '2026-11-28',
+      items: [
+        'Displacement sampling densified to 41 stops, strength 10, smoothing 0.5: softer symmetric bend',
+      ],
+    },
     {
       version: '0.25.0',
       date: '2026-11-28',
