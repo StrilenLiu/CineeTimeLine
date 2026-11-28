@@ -6,8 +6,12 @@
   "scripts": {
     "dev": "pnpm --filter @cinee/web dev",
     "dev:desktop": "pnpm --filter @cinee/desktop dev",
+    "preview": "pnpm --filter @cinee/web preview",
     "build": "pnpm -r build",
+    "build:web": "pnpm --filter @cinee/web build",
     "build:desktop": "pnpm --filter @cinee/desktop build",
+    "build:desktop:windows": "pnpm --filter @cinee/desktop build:windows",
+    "build:desktop:macos": "pnpm --filter @cinee/desktop build:macos",
     "test": "pnpm --filter @cinee/core test",
     "typecheck": "pnpm -r typecheck"
   }

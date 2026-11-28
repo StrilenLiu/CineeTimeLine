@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+            artifact: windows-installer
+            build: pnpm --filter @cinee/desktop build:windows
+            path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          - os: macos-latest
+            name: macos-universal
+            artifact: macos-dmg
+            build: pnpm --filter @cinee/desktop build:macos
+            path: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Add macOS universal targets
+        if: matrix.os == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build desktop installer
+        run: ${{ matrix.build }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          find artifacts/windows-installer -type f -name '*.exe' -exec cp {} "release-assets/CineeTimeLine-${{ github.ref_name }}-windows-x64-setup.exe" \;
+          find artifacts/macos-dmg -type f -name '*.dmg' -exec cp {} "release-assets/CineeTimeLine-${{ github.ref_name }}-macos-universal.dmg" \;
+          git archive --format=zip --prefix="CineeTimeLine-${{ github.ref_name }}/" -o "release-assets/CineeTimeLine-${{ github.ref_name }}-source.zip" HEAD
+          git archive --format=tar.gz --prefix="CineeTimeLine-${{ github.ref_name }}/" -o "release-assets/CineeTimeLine-${{ github.ref_name }}-source.tar.gz" HEAD
+          (cd release-assets && sha256sum CineeTimeLine-* > SHA256SUMS.txt)
+
+      - name: Create or update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "CineeTimeLine $TAG" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$TAG" release-assets/* --verify-tag --title "CineeTimeLine $TAG" --notes-file RELEASE_NOTES.md
+          fi

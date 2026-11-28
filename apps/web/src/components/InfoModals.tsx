@@ -44,6 +44,8 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
       items: [
         '修复折射滤镜默认 linearRGB 运算造成的中心恒定位移：改为 sRGB，中央严格归零',
         '边缘位移增强到 24，左右方向相反且镜像对称，中央保持平直',
+        '补齐 Windows NSIS .exe 与 macOS Universal .dmg 构建脚本和 GitHub Release 流水线',
+        '更新 README、完整 Changelog、Release 说明与安装 / 运行 / 构建方法',
       ],
     },
     {
@@ -318,6 +320,8 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
       items: [
         'Fixed the constant center offset caused by SVG filters defaulting to linearRGB: refraction now runs in sRGB with zero center displacement',
         'Increased edge displacement to 24: opposite directions, mirror symmetry, and a straight center',
+        'Added Windows NSIS .exe and macOS Universal .dmg build scripts plus a GitHub Release workflow',
+        'Updated README, full changelog, release notes, and install / run / build instructions',
       ],
     },
     {
