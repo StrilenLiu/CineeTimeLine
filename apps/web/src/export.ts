@@ -217,7 +217,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   side.push(`<line x1="0" y1="${headerH}" x2="${o.sidebarWidth}" y2="${headerH}" stroke="${p.border}"/>`);
   parts.push(side.join(''));
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">${parts.join('')}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" shape-rendering="geometricPrecision" font-family="${FONT}">${parts.join('')}</svg>`;
   return { svg, width: W, height: H };
 }
 

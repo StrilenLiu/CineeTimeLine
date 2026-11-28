@@ -141,9 +141,9 @@ export function barBody(
     parts.push(`<clipPath id="lgbody-${t.id}"><path d="${inner}"/></clipPath>`);
     parts.push(`<clipPath id="lgring-${t.id}"><path d="${outer} ${ringInner}" clip-rule="evenodd"/></clipPath>`);
     parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
-    parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="2"/>`);
+    parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="1"/>`);
     parts.push(
-      `<rect x="${g.x + 1.5}" y="${g.y + 1.5}" width="${Math.max(0, g.w - 3)}" height="${Math.max(0, g.h - 3)}" rx="${Math.max(0, rx - 1.5)}" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="1"/>`,
+      `<rect x="${g.x + 1}" y="${g.y + 1}" width="${Math.max(0, g.w - 2)}" height="${Math.max(0, g.h - 2)}" rx="${Math.max(0, rx - 1)}" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="0.6"/>`,
     );
   } else {
     parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
@@ -199,18 +199,19 @@ export function lensedGrid(
   return out.join('');
 }
 
-/** 统一透镜位移场贴图（径向 R=G → 连续相干扭曲，端部无接缝/怪形） */
+/** 统一透镜位移场贴图：中心几乎零变形、边缘稍强（径向 R=G 连续相干） */
 export const LENS_MAP_URI =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><radialGradient id="l" cx="50%" cy="50%" r="72%"><stop offset="0" stop-color="#7f7f7f"/><stop offset="0.55" stop-color="#8a8a8a"/><stop offset="1" stop-color="#b8b8b8"/></radialGradient></defs><rect width="200" height="200" fill="url(#l)"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><radialGradient id="l" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="#808080"/><stop offset="0.6" stop-color="#808080"/><stop offset="0.85" stop-color="#a8a8a8"/><stop offset="1" stop-color="#d8d8d8"/></radialGradient></defs><rect width="200" height="200" fill="url(#l)"/></svg>',
   );
 
 export function lensFilterDef(id: string, x: number, y: number, w: number, h: number): string {
   return (
     `<filter id="${id}" filterUnits="userSpaceOnUse" x="${x - w * 0.2}" y="${y - h * 0.2}" width="${w * 1.4}" height="${h * 1.4}" primitiveUnits="userSpaceOnUse">` +
     `<feImage href="${LENS_MAP_URI}" preserveAspectRatio="none" x="${x}" y="${y}" width="${w}" height="${h}" result="m"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="m" scale="16" xChannelSelector="R" yChannelSelector="G"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="m" scale="18" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feGaussianBlur in="d" stdDeviation="0.35"/>` +
     `</filter>`
   );
 }

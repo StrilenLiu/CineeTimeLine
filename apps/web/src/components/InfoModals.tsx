@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.23.0',
+      date: '2026-11-28',
+      items: [
+        '折射位移场：中心几乎零变形、边缘扭曲稍强',
+        '抗锯齿优化：位移后微模糊 + geometricPrecision',
+        '玻璃轮廓边线改细（1px + 0.6px 内高光），macOS 风格',
+      ],
+    },
+    {
       version: '0.22.0',
       date: '2026-11-28',
       items: [
@@ -249,6 +258,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.23.0',
+      date: '2026-11-28',
+      items: [
+        'Refraction field: near-zero warp at center, slightly stronger at edges',
+        'Anti-aliasing: post-displacement micro-blur + geometricPrecision',
+        'Thinner glass rim (1px + 0.6px inner highlight), macOS style',
+      ],
+    },
     {
       version: '0.22.0',
       date: '2026-11-28',

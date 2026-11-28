@@ -428,6 +428,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     <svg
       ref={svgRef}
       className={'chart' + (spaceHeld ? ' pan-mode' : '')}
+      shapeRendering="geometricPrecision"
       width={width}
       height={height}
       onPointerDown={bgPointerDown}
