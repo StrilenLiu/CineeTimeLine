@@ -39,6 +39,14 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.28.0',
+      date: '2026-11-28',
+      items: [
+        '修复不对称根因：feComposite 的 k4 残留到另一通道产生恒定偏移；加 feColorMatrix 通道隔离',
+        '恢复中心零、边缘最大、左右/上下镜像对称的平滑弯曲折射',
+      ],
+    },
+    {
       version: '0.27.0',
       date: '2026-11-28',
       items: [
@@ -289,6 +297,14 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.28.0',
+      date: '2026-11-28',
+      items: [
+        'Fixed asymmetry root cause: feComposite k4 leaked into the other channel causing constant offset; added feColorMatrix channel isolation',
+        'Restored center-zero, edge-max, mirror-symmetric smooth bending refraction',
+      ],
+    },
     {
       version: '0.27.0',
       date: '2026-11-28',
