@@ -246,7 +246,7 @@ export function lensFilterDef(id: string, x: number, y: number, w: number, h: nu
   const img = (href: string, res: string) =>
     `<feImage href="${href}" preserveAspectRatio="none" x="${x}" y="${y}" width="${w}" height="${h}" result="${res}"/>`;
   return (
-    `<filter id="${id}" filterUnits="userSpaceOnUse" x="${x - w * 0.2}" y="${y - h * 0.2}" width="${w * 1.4}" height="${h * 1.4}" primitiveUnits="userSpaceOnUse">` +
+    `<filter id="${id}" filterUnits="userSpaceOnUse" x="${x - w * 0.2}" y="${y - h * 0.2}" width="${w * 1.4}" height="${h * 1.4}" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
     img(RH, 'rh') +
     img(BY, 'by') +
     `<feComposite in="rh" in2="by" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dx0"/>` +
@@ -256,7 +256,7 @@ export function lensFilterDef(id: string, x: number, y: number, w: number, h: nu
     `<feComposite in="gv" in2="bx" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dy0"/>` +
     KEEP_G.replace('/>', ' in="dy0" result="dy"/>') +
     `<feComposite in="dx" in2="dy" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="map" scale="16" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
     `<feGaussianBlur in="d" stdDeviation="0.5"/>` +
     `</filter>`
   );

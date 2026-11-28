@@ -39,6 +39,14 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.30.0',
+      date: '2026-11-28',
+      items: [
+        '修复折射滤镜默认 linearRGB 运算造成的中心恒定位移：改为 sRGB，中央严格归零',
+        '边缘位移增强到 24，左右方向相反且镜像对称，中央保持平直',
+      ],
+    },
+    {
       version: '0.29.0',
       date: '2026-11-28',
       items: [
@@ -304,6 +312,14 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.30.0',
+      date: '2026-11-28',
+      items: [
+        'Fixed the constant center offset caused by SVG filters defaulting to linearRGB: refraction now runs in sRGB with zero center displacement',
+        'Increased edge displacement to 24: opposite directions, mirror symmetry, and a straight center',
+      ],
+    },
     {
       version: '0.29.0',
       date: '2026-11-28',
