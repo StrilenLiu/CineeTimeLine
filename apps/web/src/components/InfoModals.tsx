@@ -39,6 +39,14 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.25.0',
+      date: '2026-11-28',
+      items: [
+        '位移场改平滑采样函数（signed 三次缓动 + 正弦 bow，21 段），左右对称、圆滑无尖角',
+        '覆盖判定改用模型坐标，拖拽时层序稳定不闪烁',
+      ],
+    },
+    {
       version: '0.24.0',
       date: '2026-11-28',
       items: [
@@ -267,6 +275,14 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.25.0',
+      date: '2026-11-28',
+      items: [
+        'Displacement field uses smooth sampled functions (signed cubic ease + sine bow, 21 stops): symmetric, smooth, no kinks',
+        'Overlap test uses model coords so layering stays stable while dragging',
+      ],
+    },
     {
       version: '0.24.0',
       date: '2026-11-28',

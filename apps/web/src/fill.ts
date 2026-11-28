@@ -199,7 +199,22 @@ export function lensedGrid(
   return out.join('');
 }
 
-/** 统一透镜位移场：左右/上下镜像相反、中心零、边缘强（signed 场） */
+/** 统一透镜位移场：左右/上下镜像相反、中心零、边缘强、平滑无尖角 */
+const hex2 = (v: number) =>
+  Math.round(Math.max(0, Math.min(1, v)) * 255)
+    .toString(16)
+    .padStart(2, '0');
+// signed 三次缓动：中心平坦(零变形)、边缘陡(强变形)、左右镜像
+const signedStops = Array.from({ length: 21 }, (_, i) => {
+  const t = i / 20;
+  const u = 2 * t - 1;
+  return `${t}:${hex2(0.5 + 0.5 * u * u * u)}`;
+}).join(',');
+// 正弦 bow：两端 0、中段 1，圆滑无尖角
+const bowStops = Array.from({ length: 21 }, (_, i) => {
+  const t = i / 20;
+  return `${t}:${hex2(Math.sin(Math.PI * t))}`;
+}).join(',');
 const gUri = (stops: string, horiz: boolean, channel: 'r' | 'g') => {
   const col = (v: string) => (channel === 'r' ? `#${v}0000` : `#00${v}00`);
   const s = stops
@@ -217,10 +232,10 @@ const gUri = (stops: string, horiz: boolean, channel: 'r' | 'g') => {
     )
   );
 };
-const RH = gUri('0:00,0.15:40,0.5:80,0.85:c0,1:ff', true, 'r');
-const GV = gUri('0:00,0.15:40,0.5:80,0.85:c0,1:ff', false, 'g');
-const BY = gUri('0:00,0.5:ff,1:00', false, 'r');
-const BX = gUri('0:00,0.5:ff,1:00', true, 'g');
+const RH = gUri(signedStops, true, 'r');
+const GV = gUri(signedStops, false, 'g');
+const BY = gUri(bowStops, false, 'r');
+const BX = gUri(bowStops, true, 'g');
 
 export function lensFilterDef(id: string, x: number, y: number, w: number, h: number): string {
   const img = (href: string, res: string) =>
@@ -234,8 +249,8 @@ export function lensFilterDef(id: string, x: number, y: number, w: number, h: nu
     img(BX, 'bx') +
     `<feComposite in="gv" in2="bx" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dy"/>` +
     `<feComposite in="dx" in2="dy" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="map" scale="20" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
-    `<feGaussianBlur in="d" stdDeviation="0.35"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feGaussianBlur in="d" stdDeviation="0.4"/>` +
     `</filter>`
   );
 }

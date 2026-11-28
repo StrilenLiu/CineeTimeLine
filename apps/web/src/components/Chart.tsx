@@ -358,15 +358,6 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
       })
       .join('');
-  const visRect = (r: Extract<Row, { type: 'task' }>) => {
-    const off = freeOff(r.task.id, r.y, r.h);
-    return {
-      x: dateToX(r.task.start, originISO, pxPerDay) + off.dx,
-      y: r.y + (r.h - barH) / 2 + off.dy,
-      w: taskDurationDays(r.task) * pxPerDay,
-      h: barH,
-    };
-  };
   const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
     a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const baseBg = <rect x={0} y={0} width={width} height={height} style={{ fill: 'var(--bg)' }} />;
@@ -543,7 +534,15 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         );
       })}
       {holeRows
-        .filter((r, i) => !holeRows.some((h, j) => j > i && overlap(visRect(r), visRect(h))))
+        .filter((r, i) => {
+          const mr = (q: Extract<Row, { type: 'task' }>) => ({
+            x: dateToX(q.task.start, originISO, pxPerDay),
+            y: q.y + (q.h - barH) / 2,
+            w: taskDurationDays(q.task) * pxPerDay,
+            h: barH,
+          });
+          return !holeRows.some((h, j) => j > i && overlap(mr(r), mr(h)));
+        })
         .map(renderBar)}
       {marquee && (
         <rect
