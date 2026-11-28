@@ -39,6 +39,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.24.0',
+      date: '2026-11-28',
+      items: [
+        '折射位移场改 signed 镜像：左/右、上/下扭曲方向相反相对',
+        '折射场景包含所有其它任务条（含玻璃条），底层玻璃条也折射',
+        '被上层玻璃覆盖的玻璃条不再画清晰体（避免未折射的清晰条叠在前）',
+      ],
+    },
+    {
       version: '0.23.0',
       date: '2026-11-28',
       items: [
@@ -258,6 +267,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.24.0',
+      date: '2026-11-28',
+      items: [
+        'Signed mirrored displacement field: left/right and top/bottom warp in opposite directions',
+        'Refraction scene includes all other bars (incl. glass bars), so underlying glass bars refract too',
+        'Glass bars covered by another glass bar no longer draw a crisp body on top',
+      ],
+    },
     {
       version: '0.23.0',
       date: '2026-11-28',

@@ -82,19 +82,25 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       bgLines.push(`<line x1="0" y1="${r.y + r.h}" x2="${chartW}" y2="${r.y + r.h}" stroke="${p.rowline}"/>`);
     }
   }
-  const solidRows = rows.filter(
-    (r): r is Extract<Row, { type: 'task' }> =>
-      r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',
-  );
-  const otherBodies = solidRows
-    .map((r) => {
-      const x = dateToX(r.task.start, origin, o.pxPerDay);
-      const w = taskDurationDays(r.task) * o.pxPerDay;
-      const y = r.y + (r.h - barH) / 2;
-      const label = fitText(r.task.name, w >= 90 ? w - 20 : 200, 12);
-      return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
-    })
-    .join('');
+  const bodiesExcept = (exceptId: string) =>
+    rows
+      .filter((r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.id !== exceptId)
+      .map((r) => {
+        const x = dateToX(r.task.start, origin, o.pxPerDay);
+        const w = taskDurationDays(r.task) * o.pxPerDay;
+        const y = r.y + (r.h - barH) / 2;
+        const label = fitText(r.task.name, w >= 90 ? w - 20 : 200, 12);
+        return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
+      })
+      .join('');
+  const vRect = (r: Extract<Row, { type: 'task' }>) => ({
+    x: dateToX(r.task.start, origin, o.pxPerDay),
+    y: r.y + (r.h - barH) / 2,
+    w: taskDurationDays(r.task) * o.pxPerDay,
+    h: barH,
+  });
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const baseBg = `<rect x="0" y="0" width="${chartW}" height="${bodyH}" fill="${p.bg}"/>`;
   const fg: string[] = [];
   const glassFg: string[] = [];
@@ -156,14 +162,14 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     if (r.task.fill.type === 'frosted') {
       parts.push(`<clipPath id="frv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}"/></clipPath>`);
       parts.push(
-        `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#fr-blur)">${baseBg}${bgFills.join('')}${bgLines.join('')}${otherBodies}</g>`,
+        `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#fr-blur)">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}</g>`,
       );
       parts.push(`<g transform="${tf}">${tint}</g>`);
       continue;
     }
     parts.push(`<clipPath id="lgv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}"/></clipPath>`);
     parts.push(
-      `<g transform="${tf}" clip-path="url(#lgv-${r.task.id})"><g filter="url(#lens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${otherBodies}${
+      `<g transform="${tf}" clip-path="url(#lgv-${r.task.id})"><g filter="url(#lens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}${
         o.showToday && todayX >= 0 && todayX <= chartW
           ? `<line x1="${todayX}" y1="0" x2="${todayX}" y2="${bodyH}" stroke="${p.today}" stroke-width="1.5"/>`
           : ''
@@ -171,7 +177,18 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     );
     parts.push(`<g transform="${tf}">${tint}</g>`);
   }
-  parts.push(`<g transform="${tf}">${glassFg.join('')}</g>`);
+  parts.push(
+    `<g transform="${tf}">${holeRows
+      .filter((r, i) => !holeRows.some((h, j) => j > i && overlap(vRect(r), vRect(h))))
+      .map((r) => {
+        const x = dateToX(r.task.start, origin, o.pxPerDay);
+        const w = taskDurationDays(r.task) * o.pxPerDay;
+        const y = r.y + (r.h - barH) / 2;
+        const label = fitText(r.task.name, w >= 90 ? w - 20 : 200, 12);
+        return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
+      })
+      .join('')}</g>`,
+  );
 
   // 表头
   const head: string[] = [];

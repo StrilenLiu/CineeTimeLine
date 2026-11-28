@@ -347,15 +347,28 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     (r): r is Extract<Row, { type: 'task' }> =>
       r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',
   );
-  const otherBodies = solidRows
-    .map((r) => {
-      const x = dateToX(r.task.start, originISO, pxPerDay);
-      const w = taskDurationDays(r.task) * pxPerDay;
-      const y = r.y + (r.h - barH) / 2;
-      const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
-      return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
-    })
-    .join('');
+  const bodiesExcept = (exceptId: string) =>
+    rows
+      .filter((r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.id !== exceptId)
+      .map((r) => {
+        const x = dateToX(r.task.start, originISO, pxPerDay);
+        const w = taskDurationDays(r.task) * pxPerDay;
+        const y = r.y + (r.h - barH) / 2;
+        const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
+        return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
+      })
+      .join('');
+  const visRect = (r: Extract<Row, { type: 'task' }>) => {
+    const off = freeOff(r.task.id, r.y, r.h);
+    return {
+      x: dateToX(r.task.start, originISO, pxPerDay) + off.dx,
+      y: r.y + (r.h - barH) / 2 + off.dy,
+      w: taskDurationDays(r.task) * pxPerDay,
+      h: barH,
+    };
+  };
+  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const baseBg = <rect x={0} y={0} width={width} height={height} style={{ fill: 'var(--bg)' }} />;
   const renderBar = (r: Extract<Row, { type: 'task' }>) => {
     const task = r.task;
@@ -505,7 +518,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 {baseBg}
                 {bgFills}
                 {bgLines}
-                <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
+                <g dangerouslySetInnerHTML={{ __html: bodiesExcept(r.task.id) }} />
               </g>
               {tint}
             </g>
@@ -519,7 +532,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 {baseBg}
                 {bgFills}
                 {bgLines}
-                <g dangerouslySetInnerHTML={{ __html: otherBodies }} />
+                <g dangerouslySetInnerHTML={{ __html: bodiesExcept(r.task.id) }} />
                 {todayX >= 0 && todayX <= width && (
                   <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
                 )}
@@ -529,7 +542,9 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           </g>
         );
       })}
-      {holeRows.map(renderBar)}
+      {holeRows
+        .filter((r, i) => !holeRows.some((h, j) => j > i && overlap(visRect(r), visRect(h))))
+        .map(renderBar)}
       {marquee && (
         <rect
           x={Math.min(marquee.x0, marquee.x1)}
