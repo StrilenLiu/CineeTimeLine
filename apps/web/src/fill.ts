@@ -204,11 +204,13 @@ const hex2 = (v: number) =>
   Math.round(Math.max(0, Math.min(1, v)) * 255)
     .toString(16)
     .padStart(2, '0');
-// signed 三次缓动：中心平坦(零)、边缘最大、镜像
+// signed + 中心死区：|u|<0.45 位移恒 0（中央不弯曲），之外二次 ramp 到边缘最大，镜像对称
 const signedStops = Array.from({ length: 41 }, (_, i) => {
   const t = i / 40;
   const u = 2 * t - 1;
-  return `${t}:${hex2(0.5 + 0.5 * u * u * u)}`;
+  const a = Math.abs(u);
+  const w = a < 0.45 ? 0 : Math.pow((a - 0.45) / 0.55, 2);
+  return `${t}:${hex2(0.5 + 0.5 * Math.sign(u) * w)}`;
 }).join(',');
 // 正弦 bow：两端 0、中段 1 → 竖线/横线圆滑弯曲
 const bowStops = Array.from({ length: 41 }, (_, i) => {

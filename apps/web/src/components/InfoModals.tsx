@@ -39,6 +39,13 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.29.0',
+      date: '2026-11-28',
+      items: [
+        '折射加中心死区：中央 45% 区域完全不弯曲，弯曲只出现在两侧边缘且镜像对称',
+      ],
+    },
+    {
       version: '0.28.0',
       date: '2026-11-28',
       items: [
@@ -297,6 +304,13 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.29.0',
+      date: '2026-11-28',
+      items: [
+        'Refraction center dead-zone: central 45% has zero bending; bending only at the two edges, mirror-symmetric',
+      ],
+    },
     {
       version: '0.28.0',
       date: '2026-11-28',
