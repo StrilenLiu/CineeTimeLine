@@ -5,7 +5,6 @@ import { useStore } from './store';
 import { resolveTheme, useSettings, comboFromEvent } from './settings';
 import { bodyHeight, buildRows, visibleTaskIds } from './rows';
 import { exportJSON } from './export';
-import { isTauri, listenCloseRequest } from './desktop';
 import { log } from './logger';
 import Toolbar from './components/Toolbar';
 import type { ModalKind } from './components/Toolbar';
@@ -39,24 +38,7 @@ export default function App() {
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [modal, setModal] = useState<ModalKind | null>(null);
 
-  const tRef = useRef(t);
-  tRef.current = t;
-  useEffect(() => {
-    if (!isTauri()) return;
-    let alive = true;
-    let un: (() => void) | undefined;
-    // 仅注册一次，避免随渲染反复卸载导致关闭提示漏触发
-    void listenCloseRequest(() => {
-      if (window.confirm(tRef.current('confirmExportBeforeClose'))) exportJSON(useStore.getState().project);
-    }).then((u) => {
-      if (alive) un = u;
-      else u();
-    });
-    return () => {
-      alive = false;
-      un?.();
-    };
-  }, []);
+
 
   const rows = useMemo(() => buildRows(project, rowHeight), [project, rowHeight]);
   const totalDays = useMemo(() => {

@@ -6,6 +6,7 @@ import type { Row } from './rows';
 import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from './fill';
 import { log } from './logger';
 import { exportFileName } from './filename';
+import { saveBinaryFile } from './desktop';
 
 export interface ExportOpts {
   pxPerDay: number;
@@ -322,6 +323,12 @@ async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 
   }
 }
 
+/** 桌面端走原生"另存为"命名弹窗；Web 端回退浏览器下载 */
+async function saveOrDownload(blob: Blob, name: string, ext: string): Promise<void> {
+  const handled = await saveBinaryFile(name, blob, ext);
+  if (!handled) download(blob, name);
+}
+
 export function exportJSON(project: Project): void {
   download(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }), exportFileName(project.name || 'Cinee Project', 'json'));
   log('导出 JSON 项目');
@@ -346,10 +353,10 @@ export async function exportChart(project: Project, format: 'png' | 'jpg' | 'pdf
       hotfixes: ['px_scaling'],
     });
     pdf.addImage(dataUrl, 'PNG', 0, 0, width, height);
-    pdf.save(base);
+    await saveOrDownload(pdf.output('blob'), base, 'pdf');
   } else {
     const blob = await rasterize(svg, width, height, format === 'png' ? 'image/png' : 'image/jpeg', bg, o.dpi);
-    download(blob, base);
+    await saveOrDownload(blob, base, format);
   }
   log(`导出 ${format.toUpperCase()}（${Math.round(width)}×${Math.round(height)}px，${o.pxPerDay}px/天）`);
 }

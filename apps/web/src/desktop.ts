@@ -12,17 +12,14 @@ export async function saveTextFile(defaultName: string, text: string): Promise<b
   return true;
 }
 
-/** 桌面端窗口关闭请求：先执行 handler（如提示导出），再真正关闭；非桌面返回空卸载函数 */
-export async function listenCloseRequest(handler: () => void | Promise<void>): Promise<() => void> {
-  if (!isTauri()) return () => {};
-  const { getCurrentWindow } = await import('@tauri-apps/api/window');
-  const win = getCurrentWindow();
-  const un = await win.onCloseRequested(async (event) => {
-    event.preventDefault();
-    await handler();
-    await win.destroy();
-  });
-  return un;
+/** 桌面端原生"另存为"二进制文件（带命名弹窗）；返回 true 表示已处理（含取消），false 表示非桌面 */
+export async function saveBinaryFile(defaultName: string, blob: Blob, ext: string): Promise<boolean> {
+  if (!isTauri()) return false;
+  const { save } = await import('@tauri-apps/plugin-dialog');
+  const { writeFile } = await import('@tauri-apps/plugin-fs');
+  const path = await save({ defaultPath: defaultName, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (path) await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
+  return true;
 }
 
 /** 桌面端原生打开文本文件；非桌面或取消返回 null */
