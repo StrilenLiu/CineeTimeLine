@@ -66,6 +66,11 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.32.1',
+      date: '2026-11-29',
+      items: ['修复桌面版关闭提示后无法关闭（补 window destroy/close ACL 权限）'],
+    },
+    {
       version: '0.32.0',
       date: '2026-11-29',
       items: [
@@ -366,6 +371,11 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.32.1',
+      date: '2026-11-29',
+      items: ['Fixed desktop close prompt not closing (added window destroy/close ACL permissions)'],
+    },
     {
       version: '0.32.0',
       date: '2026-11-29',

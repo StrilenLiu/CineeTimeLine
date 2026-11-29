@@ -4,6 +4,10 @@
 
 作者：StrilenLiu · <vfx@Strilen.com>
 
+## v0.32.1 — 2026-11-29
+
+- 修复桌面版关闭提示后无法关闭：Tauri ACL 补 `core:window:allow-destroy` / `allow-close` 权限。
+
 ## v0.32.0 — 2026-11-29
 
 - 导出文件名规范化：`名称 YYYY-MM-DD HHmm.ext`（英文首字母大写、空格分隔、补 0），覆盖 PNG/JPG/PDF/JSON/Log。
