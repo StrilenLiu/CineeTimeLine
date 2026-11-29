@@ -38,9 +38,10 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
 
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFmt, setExportFmt] = useState<'png' | 'jpg' | 'pdf' | null>(null);
-  const [showToday, setShowToday] = useState(true);
-  const [exportDpi, setExportDpi] = useState(72);
+  const [showToday, setShowToday] = useState(false);
+  const [exportDpi, setExportDpi] = useState(600);
   const [exportScope, setExportScope] = useState<'all' | 'selected'>('all');
+  const [exportCollapsed, setExportCollapsed] = useState(true);
   const exportRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const sortTimer = useRef<number | undefined>(undefined);
@@ -128,6 +129,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           dpi: exportDpi,
           scope: exportScope,
           selectedIds,
+          includeCollapsed: exportCollapsed,
         });
       }
     } catch (err) {
@@ -148,6 +150,11 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
         fill: task.fill ?? { ...DEFAULT_FILL },
         opacity: task.opacity ?? 1,
       }));
+      if (window.confirm(t('confirmExportBeforeImport'))) {
+        exportJSON(useStore.getState().project);
+      } else {
+        return;
+      }
       replaceProject(p);
     } catch {
       window.alert(t('importFailed'));
@@ -269,6 +276,10 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
             <option value="selected">{t('scopeSelected')}</option>
           </select>
         </label>
+        <div className="srow">
+          <span>{t('exportCollapsed')}</span>
+          <Switch on={exportCollapsed} onChange={setExportCollapsed} />
+        </div>
         <div className="modal-actions">
           <button className="tbtn" onClick={() => setExportFmt(null)}>{t('cancel')}</button>
           <button

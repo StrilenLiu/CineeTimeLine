@@ -12,6 +12,19 @@ export async function saveTextFile(defaultName: string, text: string): Promise<b
   return true;
 }
 
+/** 桌面端窗口关闭请求：先执行 handler（如提示导出），再真正关闭；非桌面返回空卸载函数 */
+export async function listenCloseRequest(handler: () => void | Promise<void>): Promise<() => void> {
+  if (!isTauri()) return () => {};
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  const win = getCurrentWindow();
+  const un = await win.onCloseRequested(async (event) => {
+    event.preventDefault();
+    await handler();
+    await win.destroy();
+  });
+  return un;
+}
+
 /** 桌面端原生打开文本文件；非桌面或取消返回 null */
 export async function openTextFile(): Promise<string | null> {
   if (!isTauri()) return null;

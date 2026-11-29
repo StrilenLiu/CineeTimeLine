@@ -42,11 +42,11 @@ const KEY = 'cinee.settings.v1';
 const DEFAULTS: Settings = {
   lang: 'zh',
   theme: 'system',
-  rowHeight: 30,
+  rowHeight: 32,
   showRowLines: false,
   sidebarWidth: 260,
   bindings: { ...DEFAULT_BINDINGS },
-  dragSnap: true,
+  dragSnap: false,
   projectNameAlign: 'center',
 };
 

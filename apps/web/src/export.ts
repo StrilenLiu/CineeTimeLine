@@ -19,6 +19,7 @@ export interface ExportOpts {
   dpi: number;
   scope: 'all' | 'selected';
   selectedIds: string[];
+  includeCollapsed: boolean;
 }
 
 const PALETTES = {
@@ -51,7 +52,11 @@ function fitText(s: string, maxPx: number, fontPx: number): string {
 }
 
 export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; width: number; height: number } {
-  const tasks = o.scope === 'selected' ? project.tasks.filter((t) => o.selectedIds.includes(t.id)) : project.tasks;
+  let tasks = o.scope === 'selected' ? project.tasks.filter((t) => o.selectedIds.includes(t.id)) : project.tasks;
+  if (!o.includeCollapsed) {
+    const collapsedIds = new Set(project.groups.filter((g) => g.collapsed).map((g) => g.id));
+    tasks = tasks.filter((t) => !collapsedIds.has(t.groupId));
+  }
   if (!tasks.length) throw new Error('no tasks');
   const groups =
     o.scope === 'selected' ? project.groups.filter((g) => tasks.some((t) => t.groupId === g.id)) : project.groups;
@@ -63,7 +68,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   const header = buildHeader(origin, totalDays, o.pxPerDay, o.lang);
   // 导出包含全部内容：忽略分组折叠，避免折叠组内任务漏导
   const rows = buildRows(
-    { ...scoped, groups: scoped.groups.map((g) => ({ ...g, collapsed: false })) },
+    { ...scoped, groups: scoped.groups.map((g) => ({ ...g, collapsed: o.includeCollapsed ? false : g.collapsed })) },
     o.rowHeight,
   );
   const barH = barHeight(o.rowHeight);

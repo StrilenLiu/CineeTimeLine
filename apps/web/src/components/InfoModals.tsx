@@ -1,5 +1,6 @@
 import type { Lang } from '@cinee/core';
-import { useSettings } from '../settings';
+import { DEFAULT_BINDINGS, useSettings } from '../settings';
+import type { BindingAction } from '../settings';
 import { useT } from '../i18n';
 import { Modal } from './Modal';
 
@@ -21,16 +22,38 @@ const HELP_KEYS = [
   'scDeselect',
 ] as const;
 
+const HELP_BINDING: Partial<Record<(typeof HELP_KEYS)[number], BindingAction>> = {
+  scUndo: 'undo',
+  scRedo: 'redo',
+  scSave: 'save',
+  scSelectAll: 'selectAll',
+  scDelete: 'delete',
+  scDeselect: 'deselect',
+};
+
+const fmtCombo = (c: string) => c.split('+').join(' + ');
+
 export function HelpModal({ onClose }: { onClose: () => void }) {
   const t = useT();
+  const lang = useSettings((s) => s.lang);
   return (
     <Modal title={t('helpTitle')} onClose={onClose} width={520}>
       <div className="sc-list">
-        {HELP_KEYS.map((k) => (
-          <div key={k} className="sc-item">
-            {t(k)}
-          </div>
-        ))}
+        {HELP_KEYS.map((k) => {
+          const action = HELP_BINDING[k];
+          let prefix = '';
+          if (action) {
+            prefix = fmtCombo(DEFAULT_BINDINGS[action]);
+            if (k === 'scDeselect') prefix += lang === 'zh' ? ' 或点选空白处' : ' or click empty area';
+            prefix += lang === 'zh' ? '：' : ': ';
+          }
+          return (
+            <div key={k} className="sc-item">
+              {prefix}
+              {t(k)}
+            </div>
+          );
+        })}
       </div>
     </Modal>
   );
