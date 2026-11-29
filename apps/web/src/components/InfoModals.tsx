@@ -66,6 +66,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.32.0',
+      date: '2026-11-29',
+      items: [
+        '导出文件名规范（名称 日期 时间）；导全内容+导出折叠项开关',
+        '导出 DPI 清晰度与范围（全部/仅选中）；项目名居中/对齐设置',
+        '视图档位直选；滚轮调行高；工具栏 px 输入+默认按钮',
+        '首装默认值统一；帮助补快捷键与操作说明；导入/关闭前提示导出',
+      ],
+    },
+    {
       version: '0.31.1',
       date: '2026-11-29',
       items: ['产品中文名定为「妙轴」，补充到文档与界面品牌处', '作者信息补充邮箱 vfx@Strilen.com'],
@@ -356,6 +366,16 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.32.0',
+      date: '2026-11-29',
+      items: [
+        'Normalized export filenames (Name Date Time); full-content export + collapsed-items switch',
+        'Export DPI resolution and scope (all/selected); project name center/align setting',
+        'View-tier dropdown; wheel adjusts row height; toolbar px input + Default button',
+        'Unified first-run defaults; help adds shortcuts/operations; export prompt before import/close',
+      ],
+    },
     {
       version: '0.31.1',
       date: '2026-11-29',

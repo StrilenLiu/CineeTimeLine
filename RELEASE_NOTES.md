@@ -1,4 +1,4 @@
-# CineeTimeLine（妙轴）v0.31.1
+# CineeTimeLine（妙轴）v0.32.0
 
 发布日期：2026-11-29
 作者：StrilenLiu · <vfx@Strilen.com>
@@ -6,26 +6,24 @@
 
 ## 本版重点
 
-- 产品中文名正式定为「妙轴」，补充到 README / CHANGELOG / Release 说明与界面品牌处。
-- 作者信息补充联系邮箱 vfx@Strilen.com。
-- 浅色模式玻璃改用 multiply 上色，白底最大不透明度也能显出任务色；深色保持 color。
-- 折射/磨砂背景副本纳入其它玻璃颜色层，叠加混色生效（红/黄透蓝不再无变化）。
-- 玻璃条按行显示顺序绘制，消除未扭曲清晰体盖在折射层上。
-- 磨砂玻璃改用透镜位移+模糊，色块与轮廓线框同组同场变形，不再分离。
-- 移除折射源内嵌套磨砂滤镜，恢复液态玻璃折射（底层磨砂时不再失效）。
-- 位移场边界归零鼓包：中心死区与条边界连续，弯曲只在边缘内侧，消除台阶错位；保留加大的折射幅度。
-- 拖拽中的玻璃条恒置最前，遮挡按视觉坐标判定，上下拖方向表现一致。
-- CI 直传 GitHub Release，规避 Actions artifact 存储配额。
-- 主页/README 新增程序截图（深/浅）、支持作者打赏（支付宝二维码、自愿金额）、GPL-3.0 许可与 LICENSE 文件。
+- 导出文件名规范化：`名称 YYYY-MM-DD HHmm.ext`（英文首字母大写、空格分隔、补 0），覆盖 PNG/JPG/PDF/JSON/Log。
+- 导出确保全内容：忽略分组折叠；新增「导出折叠项」开关（关=按折叠隐藏）。
+- 导出新增清晰度 DPI（默认 600，可 36–600 自定义）与范围（全部/仅选中）。
+- 项目名默认居中，设置窗可改左/中/右；标题上移；导出位置与界面对齐。
+- 首装默认值统一：行高 32、行分隔线关、拖动捕捉关、当日竖线关、DPI 600、范围全部。
+- 视图档位下拉直选（日/周/月/季/年）；普通滚轮调行高；工具栏 px 输入框+「默认」(32px) 按钮。
+- 使用说明补默认快捷键前缀，及档位/排序/滚轮/行高说明。
+- 导入项目与桌面版关闭前提示导出当前项目。
+- 主页截图更新为 v0.32.0 新版界面。
 
 ## 下载资产
 
 | 文件 | 用途 |
 | --- | --- |
-| `CineeTimeLine-v0.31.1-windows-x64-setup.exe` | Windows x64 安装包 |
-| `CineeTimeLine-v0.31.1-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
-| `CineeTimeLine-v0.31.1-source.zip` | 源码包，ZIP |
-| `CineeTimeLine-v0.31.1-source.tar.gz` | 源码包，tar.gz |
+| `CineeTimeLine-v0.32.0-windows-x64-setup.exe` | Windows x64 安装包 |
+| `CineeTimeLine-v0.32.0-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
+| `CineeTimeLine-v0.32.0-source.zip` | 源码包，ZIP |
+| `CineeTimeLine-v0.32.0-source.tar.gz` | 源码包，tar.gz |
 | `SHA256SUMS.txt` | 上述资产校验和 |
 
 GitHub 也会自动提供该 tag 的 `Source code (zip)` / `Source code (tar.gz)`。
