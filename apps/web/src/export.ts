@@ -289,15 +289,23 @@ function download(blob: Blob, filename: string): void {
 }
 
 async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 'image/jpeg', bg: string, dpi = 72): Promise<Blob> {
-  // 用 data URL 而非 blob URL：macOS WKWebView 对 blob SVG 解码不稳定（SVG rasterize failed）
-  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+  // data URL 优先（WKWebView 对 blob SVG 解码不稳定），失败回退 blob URL
+  const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const blobUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  const load = (src: string) =>
+    new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
       i.onerror = () => reject(new Error('SVG rasterize failed'));
-      i.src = url;
+      i.src = src;
     });
+  try {
+    let img: HTMLImageElement;
+    try {
+      img = await load(dataUrl);
+    } catch {
+      img = await load(blobUrl);
+    }
     const scale = Math.min(dpi / 72, 10000 / w, 10000 / h);
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(w * scale);
@@ -310,7 +318,7 @@ async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas toBlob failed'))), type, 0.92),
     );
   } finally {
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(blobUrl);
   }
 }
 
