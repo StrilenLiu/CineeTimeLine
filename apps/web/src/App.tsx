@@ -14,6 +14,7 @@ import Chart from './components/Chart';
 import Inspector from './components/Inspector';
 import SettingsModal from './components/SettingsModal';
 import { ChangelogModal, HelpModal } from './components/InfoModals';
+import { useT } from './i18n';
 
 function isTyping(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement;
@@ -22,9 +23,13 @@ function isTyping(e: KeyboardEvent): boolean {
 
 export default function App() {
   const project = useStore((s) => s.project);
+  const setProjectName = useStore((s) => s.setProjectName);
+  const beginBatch = useStore((s) => s.beginBatch);
+  const endBatch = useStore((s) => s.endBatch);
   const originISO = useStore((s) => s.originISO);
   const pxPerDay = useStore((s) => s.pxPerDay);
   const lang = useSettings((s) => s.lang);
+  const t = useT();
   const theme = useSettings((s) => s.theme);
   const rowHeight = useSettings((s) => s.rowHeight);
   const sidebarWidth = useSettings((s) => s.sidebarWidth);
@@ -177,7 +182,17 @@ export default function App() {
         <div className="grid-scroll" ref={scrollRef}>
           <div className="grid-inner" style={{ width: sidebarWidth + totalWidth }}>
             <div className="header-row">
-              <div className="corner">{lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</div>
+              <div className="corner">
+                <input
+                  className="project-name corner-project"
+                  value={project.name}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  onFocus={() => beginBatch()}
+                  onBlur={() => endBatch(true)}
+                  title={t('name')}
+                />
+                <span className="corner-label">{lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</span>
+              </div>
               <TimeHeader header={header} width={totalWidth} pxPerDay={pxPerDay} originISO={originISO} />
             </div>
             <div className="body-row">

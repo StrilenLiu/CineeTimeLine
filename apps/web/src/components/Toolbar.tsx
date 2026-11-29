@@ -20,7 +20,6 @@ interface Props {
 }
 
 export default function Toolbar({ scrollRef, onOpen }: Props) {
-  const projectName = useStore((s) => s.project.name);
   const pxPerDay = useStore((s) => s.pxPerDay);
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
@@ -28,14 +27,11 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
   const tasks = useStore((s) => s.project.tasks);
   const selectedIds = useStore((s) => s.selectedIds);
   const setPxPerDay = useStore((s) => s.setPxPerDay);
-  const setProjectName = useStore((s) => s.setProjectName);
   const replaceProject = useStore((s) => s.replaceProject);
   const undo = useStore((s) => s.undo);
   const redo = useStore((s) => s.redo);
   const setAutoSort = useStore((s) => s.setAutoSort);
   const sortGroupsOnce = useStore((s) => s.sortGroupsOnce);
-  const beginBatch = useStore((s) => s.beginBatch);
-  const endBatch = useStore((s) => s.endBatch);
   const lang = useSettings((s) => s.lang);
   const t = useT();
 
@@ -164,16 +160,8 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     <header className="toolbar">
       <div className="brand">
         <Logo size={26} />
-        <span className="app-name">CineeTimeLine 妙轴</span>
+        <span className="app-name">{lang === 'zh' ? 'CineeTimeLine 妙轴' : 'CineeTimeLine'}</span>
         <span className="version">v{__APP_VERSION__}</span>
-        <input
-          className="project-name"
-          value={projectName}
-          onChange={(e) => setProjectName(e.target.value)}
-          onFocus={() => beginBatch()}
-          onBlur={() => endBatch(true)}
-          title={t('name')}
-        />
       </div>
       <div className="actions">
         <button className="tbtn" disabled={!canUndo} title={t('undo')} onClick={undo}>

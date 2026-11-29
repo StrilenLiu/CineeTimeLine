@@ -236,6 +236,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   // 左侧任务列
   const side: string[] = [];
   side.push(`<rect x="0" y="0" width="${o.sidebarWidth}" height="${H}" fill="${p.bg}"/>`);
+  side.push(`<text x="12" y="${headerH - 26}" font-size="13" font-weight="600" fill="${p.text}">${esc(fitText(project.name || 'cinee', o.sidebarWidth - 24, 13))}</text>`);
   side.push(`<text x="12" y="${headerH - 10}" font-size="11" letter-spacing="1" fill="${p.faint}">${o.lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</text>`);
   for (const r of rows) {
     const cy = headerH + r.y + r.h / 2;
