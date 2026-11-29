@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { DEFAULT_FILL, TIER_LABEL, clampPxPerDay, dateToX, tierForPxPerDay, todayISO } from '@cinee/core';
+import { DEFAULT_FILL, TIER_LABEL, TIER_PRESET_PX, clampPxPerDay, dateToX, tierForPxPerDay, todayISO } from '@cinee/core';
+import type { Tier } from '@cinee/core';
 import type { Project } from '@cinee/core';
 import { useStore } from '../store';
 import { resolveTheme, useSettings } from '../settings';
@@ -34,6 +35,8 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
   const setAutoSort = useStore((s) => s.setAutoSort);
   const sortGroupsOnce = useStore((s) => s.sortGroupsOnce);
   const lang = useSettings((s) => s.lang);
+  const rowHeight = useSettings((s) => s.rowHeight);
+  const setSettings = useSettings((s) => s.set);
   const t = useT();
 
   const [exportOpen, setExportOpen] = useState(false);
@@ -200,15 +203,37 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
         <button className="tbtn" title={t('zoomOut')} onClick={() => zoomBy(1 / 1.4)}>
           <Icon name="minus" />
         </button>
-        <span className="tier-badge">
-          {TIER_LABEL[lang][tierForPxPerDay(pxPerDay)]}
-          {t('viewSuffix')}
-        </span>
+        <select
+          className="tier-select"
+          title={t('viewTierHint')}
+          value={tierForPxPerDay(pxPerDay)}
+          onChange={(e) => setPxPerDay(TIER_PRESET_PX[e.target.value as Tier])}
+        >
+          {(Object.keys(TIER_PRESET_PX) as Tier[]).map((k) => (
+            <option key={k} value={k}>
+              {TIER_LABEL[lang][k]}
+              {t('viewSuffix')}
+            </option>
+          ))}
+        </select>
         <button className="tbtn" title={t('zoomIn')} onClick={() => zoomBy(1.4)}>
           <Icon name="plus" />
         </button>
         <button className="tbtn" onClick={goToday}>
           <Icon name="calendar" /> {t('today')}
+        </button>
+        <input
+          className="rowheight-input"
+          type="number"
+          min={24}
+          max={64}
+          value={rowHeight}
+          title={t('rowHeightInputHint')}
+          onChange={(e) => setSettings({ rowHeight: Math.max(24, Math.min(64, Number(e.target.value) || 32)) })}
+        />
+        <span className="rowheight-unit">px</span>
+        <button className="tbtn" title={t('rowHeightDefaultHint')} onClick={() => setSettings({ rowHeight: 32 })}>
+          {t('default')}
         </button>
         <span className="sep" />
         <div className="export-wrap" ref={exportRef}>

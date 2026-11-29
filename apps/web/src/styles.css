@@ -177,6 +177,28 @@ body {
   color: var(--text-faint);
   letter-spacing: 1px;
 }
+.tier-select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  padding: 3px 4px;
+}
+.rowheight-input {
+  width: 56px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 3px 4px;
+  font-size: 12px;
+}
+.rowheight-unit {
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-right: 2px;
+}
 .dpi-input {
   width: 84px;
   border: 1px solid var(--border);

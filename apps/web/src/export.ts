@@ -256,7 +256,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   side.push(`<rect x="0" y="0" width="${o.sidebarWidth}" height="${H}" fill="${p.bg}"/>`);
   const nameX = o.nameAlign === 'center' ? o.sidebarWidth / 2 : o.nameAlign === 'right' ? o.sidebarWidth - 12 : 12;
   const nameAnchor = o.nameAlign === 'center' ? 'middle' : o.nameAlign === 'right' ? 'end' : 'start';
-  side.push(`<text x="${nameX}" y="${headerH - 26}" text-anchor="${nameAnchor}" font-size="13" font-weight="600" fill="${p.text}">${esc(fitText(project.name || 'cinee', o.sidebarWidth - 24, 13))}</text>`);
+  side.push(`<text x="${nameX}" y="${headerH - 32}" text-anchor="${nameAnchor}" font-size="13" font-weight="600" fill="${p.text}">${esc(fitText(project.name || 'cinee', o.sidebarWidth - 24, 13))}</text>`);
   side.push(`<text x="12" y="${headerH - 10}" font-size="11" letter-spacing="1" fill="${p.faint}">${o.lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</text>`);
   for (const r of rows) {
     const cy = headerH + r.y + r.h / 2;

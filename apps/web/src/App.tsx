@@ -177,7 +177,14 @@ export default function App() {
     const el = scrollRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      if (!e.ctrlKey && !e.metaKey) {
+        // 普通滚轮：调整行高（与设置窗行高一致）
+        e.preventDefault();
+        const { rowHeight, set } = useSettings.getState();
+        const next = Math.max(24, Math.min(64, rowHeight + (e.deltaY < 0 ? 1 : -1)));
+        if (next !== rowHeight) set({ rowHeight: next });
+        return;
+      }
       e.preventDefault();
       const { pxPerDay: px, setPxPerDay } = useStore.getState();
       const sw = useSettings.getState().sidebarWidth;

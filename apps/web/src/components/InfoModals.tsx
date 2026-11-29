@@ -20,6 +20,10 @@ const HELP_KEYS = [
   'scSelectAll',
   'scDelete',
   'scDeselect',
+  'scViewTier',
+  'scSort',
+  'scWheelRow',
+  'scRowHeightInput',
 ] as const;
 
 const HELP_BINDING: Partial<Record<(typeof HELP_KEYS)[number], BindingAction>> = {

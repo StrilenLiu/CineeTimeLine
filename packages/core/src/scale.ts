@@ -32,6 +32,15 @@ export function tierForPxPerDay(px: number): Tier {
   return 'year';
 }
 
+/** 各档位代表缩放密度（用于视图档位直选） */
+export const TIER_PRESET_PX: Record<Tier, number> = {
+  day: 48,
+  week: 16,
+  month: 5,
+  quarter: 1.5,
+  year: 0.7,
+};
+
 export const TIER_LABEL: Record<Lang, Record<Tier, string>> = {
   zh: { day: '日', week: '周', month: '月', quarter: '季', year: '年' },
   en: { day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' },
