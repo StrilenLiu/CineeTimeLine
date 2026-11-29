@@ -112,6 +112,10 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   );
   // 背景副本只含位于当前条之后（下方）的条，避免前方条颜色/文字渗入
   const bodiesExcept = (exceptId: string) => {
+    const exceptFrosted = rows.some(
+      (r) => r.type === 'task' && r.task.id === exceptId && r.task.fill.type === 'frosted',
+    );
+    if (exceptFrosted) return '';
     const ei = glassOrder.get(exceptId) ?? Number.MAX_SAFE_INTEGER;
     return rows
       .filter(

@@ -358,6 +358,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const glassOrder = new Map(drawRows.map((r, i) => [r.task.id, i] as [string, number]));
   // 背景副本只包含"位于当前条之后（下方）"的条，避免前方条的颜色/文字渗进当前条
   const bodiesExcept = (exceptId: string) => {
+    // 磨砂背景只含网格/底纹，不含任务条 → 颜色恒定，不随其它条拖拽变色
+    const exceptFrosted = rows.some(
+      (r) => r.type === 'task' && r.task.id === exceptId && r.task.fill.type === 'frosted',
+    );
+    if (exceptFrosted) return '';
     const ei = glassOrder.get(exceptId) ?? Number.MAX_SAFE_INTEGER;
     return rows
       .filter(
