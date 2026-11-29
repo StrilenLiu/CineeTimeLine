@@ -144,14 +144,6 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       })
       .join('');
   };
-  const vRect = (r: Extract<Row, { type: 'task' }>) => ({
-    x: dateToX(r.task.start, origin, o.pxPerDay),
-    y: r.y + (r.h - barH) / 2,
-    w: taskDurationDays(r.task) * o.pxPerDay,
-    h: barH,
-  });
-  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
-    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const baseBg = `<rect x="0" y="0" width="${chartW}" height="${bodyH}" fill="${p.bg}"/>`;
   const fg: string[] = [];
   const glassFg: string[] = [];
@@ -227,6 +219,9 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       parts.push(
         `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#frlens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}${frTint}</g>`,
       );
+      parts.push(
+        `<g transform="${tf}">${barBody(r.task, { x, y, w, h: barH }, fitText(r.task.name, w >= 90 ? w - 20 : 200, 12), w >= 90, p.softText, o.theme, true)}</g>`,
+      );
       continue;
     }
     parts.push(`<clipPath id="lgv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}"/></clipPath>`);
@@ -238,19 +233,10 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       }</g></g>`,
     );
     parts.push(`<g transform="${tf}">${tint}</g>`);
+    parts.push(
+      `<g transform="${tf}">${barBody(r.task, { x, y, w, h: barH }, fitText(r.task.name, w >= 90 ? w - 20 : 200, 12), w >= 90, p.softText, o.theme, true)}</g>`,
+    );
   }
-  parts.push(
-    `<g transform="${tf}">${holeRows
-      .filter((r, i) => !holeRows.some((h, j) => j > i && overlap(vRect(r), vRect(h))))
-      .map((r) => {
-        const x = dateToX(r.task.start, origin, o.pxPerDay);
-        const w = taskDurationDays(r.task) * o.pxPerDay;
-        const y = r.y + (r.h - barH) / 2;
-        const label = fitText(r.task.name, w >= 90 ? w - 20 : 200, 12);
-        return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme, true);
-      })
-      .join('')}</g>`,
-  );
   // 玻璃条文字独立层：始终绘制，避免因遮挡跳过清晰体而丢字
   parts.push(
     `<g transform="${tf}">${holeRows

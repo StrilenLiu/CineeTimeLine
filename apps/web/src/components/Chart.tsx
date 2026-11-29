@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import type { MouseEvent as RMouseEvent, PointerEvent as RPointerEvent, RefObject } from 'react';
 import { addDaysISO, dateToX, diffDays, resolveBorderColor, taskDurationDays, todayISO, xToISO } from '@cinee/core';
 import type { HeaderModel, Task } from '@cinee/core';
@@ -391,8 +391,6 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
       })
       .join('');
   };
-  const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
-    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const baseBg = <rect x={0} y={0} width={width} height={height} style={{ fill: 'var(--bg)' }} />;
   const renderBar = (r: Extract<Row, { type: 'task' }>, omitText = false) => {
     const task = r.task;
@@ -544,53 +542,45 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         if (r.task.fill.type === 'frosted') {
           const frx = (r.task.radius * barH) / 2;
           return (
-            <g key={'fr' + r.task.id}>
-              <clipPath id={`frv-${r.task.id}`}>{vclip}</clipPath>
-              <g clipPath={`url(#frv-${r.task.id})`} filter={`url(#frlens-${r.task.id})`}>
-                {baseBg}
-                {bgFills}
-                {bgLines}
-                <g dangerouslySetInnerHTML={{ __html: bodiesExcept(r.task.id) }} />
-                <rect x={vx} y={vy} width={w} height={barH} rx={frx} fill={r.task.color} fillOpacity={0.6 * r.task.opacity} />
-                {r.task.borderWidth > 0 && (
-                  <rect x={vx} y={vy} width={w} height={barH} rx={frx} fill="none" stroke={resolveBorderColor(r.task, theme)} strokeWidth={r.task.borderWidth} />
-                )}
+            <Fragment key={'fr' + r.task.id}>
+              <g>
+                <clipPath id={`frv-${r.task.id}`}>{vclip}</clipPath>
+                <g clipPath={`url(#frv-${r.task.id})`} filter={`url(#frlens-${r.task.id})`}>
+                  {baseBg}
+                  {bgFills}
+                  {bgLines}
+                  <g dangerouslySetInnerHTML={{ __html: bodiesExcept(r.task.id) }} />
+                  <rect x={vx} y={vy} width={w} height={barH} rx={frx} fill={r.task.color} fillOpacity={0.6 * r.task.opacity} />
+                  {r.task.borderWidth > 0 && (
+                    <rect x={vx} y={vy} width={w} height={barH} rx={frx} fill="none" stroke={resolveBorderColor(r.task, theme)} strokeWidth={r.task.borderWidth} />
+                  )}
+                </g>
               </g>
-            </g>
+              {renderBar(r, true)}
+            </Fragment>
           );
         }
         return (
-          <g key={'lg' + r.task.id}>
-            <clipPath id={`lgv-${r.task.id}`}>{vclip}</clipPath>
-            <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
-              <g filter={`url(#lens-${r.task.id})`}>
-                {baseBg}
-                {bgFills}
-                {bgLines}
-                <g dangerouslySetInnerHTML={{ __html: bodiesExcept(r.task.id) }} />
-                {todayX >= 0 && todayX <= width && (
-                  <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
-                )}
+          <Fragment key={'lg' + r.task.id}>
+            <g>
+              <clipPath id={`lgv-${r.task.id}`}>{vclip}</clipPath>
+              <g clipPath={`url(#lgv-${r.task.id})`} pointerEvents="none">
+                <g filter={`url(#lens-${r.task.id})`}>
+                  {baseBg}
+                  {bgFills}
+                  {bgLines}
+                  <g dangerouslySetInnerHTML={{ __html: bodiesExcept(r.task.id) }} />
+                  {todayX >= 0 && todayX <= width && (
+                    <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
+                  )}
+                </g>
               </g>
+              {tint}
             </g>
-            {tint}
-          </g>
+            {renderBar(r, true)}
+          </Fragment>
         );
       })}
-      {drawRows
-        .filter((r, i) => {
-          const mr = (q: Extract<Row, { type: 'task' }>) => {
-            const off = freeOff(q.task.id, q.y, q.h);
-            return {
-              x: dateToX(q.task.start, originISO, pxPerDay) + off.dx,
-              y: q.y + (q.h - barH) / 2 + off.dy,
-              w: taskDurationDays(q.task) * pxPerDay,
-              h: barH,
-            };
-          };
-          return !drawRows.some((h, j) => j > i && overlap(mr(r), mr(h)));
-        })
-        .map((r) => renderBar(r, true))}
       {holeRows.map((r) => {
         const off = freeOff(r.task.id, r.y, r.h);
         const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
