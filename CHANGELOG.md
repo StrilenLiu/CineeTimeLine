@@ -1,6 +1,13 @@
 # Changelog
 
-本文件记录 CineeTimeLine 的版本变更。最新版本见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
+本文件记录 CineeTimeLine（中文名「妙轴」）的版本变更。最新版本见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
+
+作者：StrilenLiu · <vfx@Strilen.com>
+
+## v0.31.1 — 2026-11-29
+
+- 产品中文名正式定为「妙轴」，补充到 README / CHANGELOG / Release 说明与界面品牌处。
+- 作者信息补充联系邮箱 vfx@Strilen.com。
 
 ## v0.31.0 — 2026-11-29
 

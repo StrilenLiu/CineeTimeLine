@@ -1,6 +1,8 @@
-# CineeTimeLine
+# CineeTimeLine（妙轴）
 
-轻量级甘特 / 时间线规划工具。当前版本：**v0.31.0**。
+轻量级甘特 / 时间线规划工具，中文名「**妙轴**」。当前版本：**v0.31.1**。
+
+作者：StrilenLiu · <vfx@Strilen.com>
 
 - 可缩放日历时间轴，日 / 周 / 月 / 季 / 年自适应刻度
 - 任务条拖拽移动、左右拉伸改期、上下拖动排序
@@ -24,13 +26,13 @@
 
 前往 GitHub Releases：
 
-<https://github.com/StrilenLiu/CineeTimeLine/releases/tag/v0.31.0>
+<https://github.com/StrilenLiu/CineeTimeLine/releases/tag/v0.31.1>
 
 | 平台 | 文件 | 说明 |
 | --- | --- | --- |
-| Windows x64 | `CineeTimeLine-v0.31.0-windows-x64-setup.exe` | NSIS 安装包 |
-| macOS Universal | `CineeTimeLine-v0.31.0-macos-universal.dmg` | Apple Silicon / Intel 通用磁盘镜像 |
-| 源码 | `CineeTimeLine-v0.31.0-source.zip` / `.tar.gz` | 不含 `node_modules` 与构建产物的源码包 |
+| Windows x64 | `CineeTimeLine-v0.31.1-windows-x64-setup.exe` | NSIS 安装包 |
+| macOS Universal | `CineeTimeLine-v0.31.1-macos-universal.dmg` | Apple Silicon / Intel 通用磁盘镜像 |
+| 源码 | `CineeTimeLine-v0.31.1-source.zip` / `.tar.gz` | 不含 `node_modules` 与构建产物的源码包 |
 
 > 当前桌面安装包未做代码签名 / 公证。Windows 可能提示 SmartScreen，macOS 可能提示无法验证开发者；请确认来源后选择继续运行，或在 macOS 中右键打开。
 
@@ -153,8 +155,8 @@ git push
 3. 创建并推送 `v*` tag，例如：
 
 ```bash
-git tag -a v0.31.0 -m "CineeTimeLine v0.31.0"
-git push origin v0.31.0
+git tag -a v0.31.1 -m "CineeTimeLine v0.31.1"
+git push origin v0.31.1
 ```
 
 `.github/workflows/release.yml` 会在 Windows 与 macOS runner 上构建安装包，并自动创建 / 更新 GitHub Release，上传：
@@ -186,7 +188,9 @@ apps/desktop       Tauri 2 桌面壳与原生文件桥接
 
 ![支付宝打赏二维码](docs/images/donate-alipay.png)
 
-打赏纯属自愿，不影响任何功能的使用；本软件始终免费开源。
+打赏纯属自愿，不影响任何功能的使用；本软件（妙轴）始终免费开源。
+
+作者联系邮箱：<vfx@Strilen.com>
 
 ## 许可
 
@@ -194,4 +198,4 @@ apps/desktop       Tauri 2 桌面壳与原生文件桥接
 
 完整许可文本见根目录 [LICENSE](LICENSE)。
 
-Copyright (C) 2026 StrilenLiu.
+Copyright (C) 2026 StrilenLiu · <vfx@Strilen.com> · CineeTimeLine（妙轴）

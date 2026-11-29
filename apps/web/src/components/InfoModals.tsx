@@ -39,6 +39,11 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.31.1',
+      date: '2026-11-29',
+      items: ['产品中文名定为「妙轴」，补充到文档与界面品牌处', '作者信息补充邮箱 vfx@Strilen.com'],
+    },
+    {
       version: '0.31.0',
       date: '2026-11-29',
       items: [
@@ -324,6 +329,11 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.31.1',
+      date: '2026-11-29',
+      items: ['Chinese product name set to 妙轴 (MiaoZhou), added to docs and UI branding', 'Author contact email vfx@Strilen.com added'],
+    },
     {
       version: '0.31.0',
       date: '2026-11-29',

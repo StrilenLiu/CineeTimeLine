@@ -164,7 +164,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     <header className="toolbar">
       <div className="brand">
         <Logo size={26} />
-        <span className="app-name">CineeTimeLine</span>
+        <span className="app-name">CineeTimeLine 妙轴</span>
         <span className="version">v{__APP_VERSION__}</span>
         <input
           className="project-name"

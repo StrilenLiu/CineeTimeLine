@@ -1,10 +1,13 @@
-# CineeTimeLine v0.31.0
+# CineeTimeLine（妙轴）v0.31.1
 
 发布日期：2026-11-29
+作者：StrilenLiu · <vfx@Strilen.com>
 许可：GPL-3.0（免费开源，见根目录 LICENSE）
 
 ## 本版重点
 
+- 产品中文名正式定为「妙轴」，补充到 README / CHANGELOG / Release 说明与界面品牌处。
+- 作者信息补充联系邮箱 vfx@Strilen.com。
 - 浅色模式玻璃改用 multiply 上色，白底最大不透明度也能显出任务色；深色保持 color。
 - 折射/磨砂背景副本纳入其它玻璃颜色层，叠加混色生效（红/黄透蓝不再无变化）。
 - 玻璃条按行显示顺序绘制，消除未扭曲清晰体盖在折射层上。
@@ -19,10 +22,10 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `CineeTimeLine-v0.31.0-windows-x64-setup.exe` | Windows x64 安装包 |
-| `CineeTimeLine-v0.31.0-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
-| `CineeTimeLine-v0.31.0-source.zip` | 源码包，ZIP |
-| `CineeTimeLine-v0.31.0-source.tar.gz` | 源码包，tar.gz |
+| `CineeTimeLine-v0.31.1-windows-x64-setup.exe` | Windows x64 安装包 |
+| `CineeTimeLine-v0.31.1-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
+| `CineeTimeLine-v0.31.1-source.zip` | 源码包，ZIP |
+| `CineeTimeLine-v0.31.1-source.tar.gz` | 源码包，tar.gz |
 | `SHA256SUMS.txt` | 上述资产校验和 |
 
 GitHub 也会自动提供该 tag 的 `Source code (zip)` / `Source code (tar.gz)`。
