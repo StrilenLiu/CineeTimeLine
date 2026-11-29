@@ -1,3 +1,4 @@
+import { jsPDF } from 'jspdf';
 import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDurationDays, todayISO } from '@cinee/core';
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
@@ -308,7 +309,6 @@ export async function exportChart(project: Project, format: 'png' | 'jpg' | 'pdf
       r.onerror = () => reject(new Error('read blob failed'));
       r.readAsDataURL(blob);
     });
-    const { jsPDF } = await import('jspdf');
     const pdf = new jsPDF({
       orientation: width >= height ? ('landscape' as const) : ('portrait' as const),
       unit: 'px' as const,
