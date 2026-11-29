@@ -2,7 +2,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDur
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF } from './fill';
+import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF, glassTint, glassBlendMode } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -90,7 +90,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         const w = taskDurationDays(r.task) * o.pxPerDay;
         const y = r.y + (r.h - barH) / 2;
         const label = fitText(r.task.name, w >= 90 ? w - 20 : 200, 12);
-        return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
+        return glassTint(r.task, { x, y, w, h: barH }, o.theme) + barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
       })
       .join('');
   const vRect = (r: Extract<Row, { type: 'task' }>) => ({
@@ -153,7 +153,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const w = taskDurationDays(r.task) * o.pxPerDay;
     const y = r.y + (r.h - barH) / 2;
     const rx = (r.task.radius * barH) / 2;
-    const tintAttr = ` style="mix-blend-mode:${o.theme === 'light' ? 'multiply' : 'color'}" opacity="${r.task.opacity}"`;
+    const tintAttr = ` style="mix-blend-mode:${glassBlendMode(o.theme)}" opacity="${r.task.opacity}"`;
     const tint =
       `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}"${tintAttr}/>` +
       (r.task.borderWidth > 0

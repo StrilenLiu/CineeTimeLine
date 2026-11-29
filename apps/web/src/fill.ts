@@ -157,6 +157,17 @@ export function barBody(
   return parts.join('');
 }
 
+export function glassBlendMode(theme: 'light' | 'dark'): 'multiply' | 'color' {
+  return theme === 'light' ? 'multiply' : 'color';
+}
+
+/** 玻璃颜色层：供折射/磨砂背景副本使用，使叠加的玻璃颜色参与折射 */
+export function glassTint(t: Task, g: BarGeom, theme: 'light' | 'dark'): string {
+  if (t.fill.type !== 'liquid' && t.fill.type !== 'frosted') return '';
+  const rx = (t.radius * g.h) / 2;
+  return `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="${rx}" fill="${t.color}" style="mix-blend-mode:${glassBlendMode(theme)}" opacity="${t.opacity}"/>`;
+}
+
 /** 折射弯曲线：把条体背后的网格线画成向外鼓的曲线（实时随缩放/滚动重算） */
 export function lensedGrid(
   g: BarGeom,

@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF } from '../fill';
+import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF, glassTint, glassBlendMode } from '../fill';
 
 const HANDLE = 8;
 
@@ -355,7 +355,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const w = taskDurationDays(r.task) * pxPerDay;
         const y = r.y + (r.h - barH) / 2;
         const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
-        return barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
+        return glassTint(r.task, { x, y, w, h: barH }, theme) + barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
       })
       .join('');
   const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
@@ -481,7 +481,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const y = r.y + (r.h - barH) / 2;
         const vx = x + off.dx;
         const vy = y + off.dy;
-        const tintStyle = { mixBlendMode: theme === 'light' ? 'multiply' : 'color', opacity: r.task.opacity, pointerEvents: 'none' } as const;
+        const tintStyle = { mixBlendMode: glassBlendMode(theme), opacity: r.task.opacity, pointerEvents: 'none' } as const;
         const vclip = <rect x={vx} y={vy} width={w} height={barH} rx={(r.task.radius * barH) / 2} />;
         const tint = (
           <>
