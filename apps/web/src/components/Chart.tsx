@@ -481,7 +481,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const y = r.y + (r.h - barH) / 2;
         const vx = x + off.dx;
         const vy = y + off.dy;
-        const tintStyle = { mixBlendMode: 'color', opacity: r.task.opacity, pointerEvents: 'none' } as const;
+        const tintStyle = { mixBlendMode: theme === 'light' ? 'multiply' : 'color', opacity: r.task.opacity, pointerEvents: 'none' } as const;
         const vclip = <rect x={vx} y={vy} width={w} height={barH} rx={(r.task.radius * barH) / 2} />;
         const tint = (
           <>

@@ -153,7 +153,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     const w = taskDurationDays(r.task) * o.pxPerDay;
     const y = r.y + (r.h - barH) / 2;
     const rx = (r.task.radius * barH) / 2;
-    const tintAttr = ` style="mix-blend-mode:color" opacity="${r.task.opacity}"`;
+    const tintAttr = ` style="mix-blend-mode:${o.theme === 'light' ? 'multiply' : 'color'}" opacity="${r.task.opacity}"`;
     const tint =
       `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}"${tintAttr}/>` +
       (r.task.borderWidth > 0
