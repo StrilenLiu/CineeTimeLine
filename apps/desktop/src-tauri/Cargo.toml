@@ -1,6 +1,6 @@
 [package]
 name = "cinee-timeline"
-version = "0.32.1"
+version = "0.33.0"
 license = "GPL-3.0-only"
 description = "CineeTimeline (MiaoZhou / 妙轴) - lightweight Gantt timeline"
 edition = "2021"

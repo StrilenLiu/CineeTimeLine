@@ -66,6 +66,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.33.0',
+      date: '2026-11-30',
+      items: [
+        '修复 mac 导出日志无反应（改原生保存）',
+        '修复 mac/Win 导出 PDF/PNG 栅格化失败（data-URL+回退）',
+        '修复桌面关闭不提示导出（监听仅注册一次）',
+        'Shift+滚轮调行高；二维码缩半',
+      ],
+    },
+    {
       version: '0.32.1',
       date: '2026-11-29',
       items: ['修复桌面版关闭提示后无法关闭（补 window destroy/close ACL 权限）'],
@@ -371,6 +381,16 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.33.0',
+      date: '2026-11-30',
+      items: [
+        'Fixed mac log export no-op (native save dialog)',
+        'Fixed mac/Win PDF/PNG rasterize failure (data-URL + fallback)',
+        'Fixed desktop close not prompting export (listen registered once)',
+        'Shift+wheel for row height; donate QR halved',
+      ],
+    },
     {
       version: '0.32.1',
       date: '2026-11-29',

@@ -4,6 +4,14 @@
 
 作者：StrilenLiu · <vfx@Strilen.com>
 
+## v0.33.0 — 2026-11-30
+
+- 修复 mac 桌面导出日志无反应：WKWebView 不支持 blob 锚点下载，改走原生保存对话框。
+- 修复 mac/Windows 桌面导出 PDF/PNG「SVG rasterize failed」：栅格化改 data-URL 优先、blob 回退。
+- 修复桌面关闭不提示导出：关闭监听仅注册一次，避免随渲染反复卸载漏触发。
+- 行高滚轮改为 Shift+滚轮；普通滚轮恢复页面滚动。
+- README 支付宝二维码显示尺寸缩半（600→300）。
+
 ## v0.32.1 — 2026-11-29
 
 - 修复桌面版关闭提示后无法关闭：Tauri ACL 补 `core:window:allow-destroy` / `allow-close` 权限。
