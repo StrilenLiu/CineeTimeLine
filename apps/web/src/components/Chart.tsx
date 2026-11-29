@@ -355,8 +355,12 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const w = taskDurationDays(r.task) * pxPerDay;
         const y = r.y + (r.h - barH) / 2;
         const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
-        const body = glassTint(r.task, { x, y, w, h: barH }, theme) + barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
-        return r.task.fill.type === 'frosted' ? `<g filter="url(#fr-blur)">${body}</g>` : body;
+        const body = barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
+        if (r.task.fill.type === 'frosted') {
+          const rx = (r.task.radius * barH) / 2;
+          return `<g filter="url(#fr-blur)"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${body}</g>`;
+        }
+        return glassTint(r.task, { x, y, w, h: barH }, theme) + body;
       })
       .join('');
   const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>

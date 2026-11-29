@@ -90,8 +90,12 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         const w = taskDurationDays(r.task) * o.pxPerDay;
         const y = r.y + (r.h - barH) / 2;
         const label = fitText(r.task.name, w >= 90 ? w - 20 : 200, 12);
-        const body = glassTint(r.task, { x, y, w, h: barH }, o.theme) + barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
-        return r.task.fill.type === 'frosted' ? `<g filter="url(#fr-blur)">${body}</g>` : body;
+        const body = barBody(r.task, { x, y, w, h: barH }, label, w >= 90, p.softText, o.theme);
+        if (r.task.fill.type === 'frosted') {
+          const rx = (r.task.radius * barH) / 2;
+          return `<g filter="url(#fr-blur)"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${body}</g>`;
+        }
+        return glassTint(r.task, { x, y, w, h: barH }, o.theme) + body;
       })
       .join('');
   const vRect = (r: Extract<Row, { type: 'task' }>) => ({
