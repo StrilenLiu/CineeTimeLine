@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF, glassTint, glassBlendMode } from '../fill';
+import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from '../fill';
 
 const HANDLE = 8;
 
@@ -343,6 +343,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     (r): r is Extract<Row, { type: 'task' }> =>
       r.type === 'task' && (r.task.fill.type === 'liquid' || r.task.fill.type === 'frosted'),
   );
+  const frostedRows = holeRows.filter((r) => r.task.fill.type === 'frosted');
   const solidRows = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> =>
       r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',
@@ -449,13 +450,20 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         dangerouslySetInnerHTML={{
           __html:
             rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('') +
-            FROST_BLUR_DEF +
             liquidRows
               .map((r) => {
                 const off = freeOff(r.task.id, r.y, r.h);
                 const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
                 const y = r.y + (r.h - barH) / 2 + off.dy;
                 return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH);
+              })
+              .join('') +
+            frostedRows
+              .map((r) => {
+                const off = freeOff(r.task.id, r.y, r.h);
+                const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
+                const y = r.y + (r.h - barH) / 2 + off.dy;
+                return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH, 4);
               })
               .join('') +
             (holeRows.length
@@ -510,7 +518,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           return (
             <g key={'fr' + r.task.id}>
               <clipPath id={`frv-${r.task.id}`}>{vclip}</clipPath>
-              <g clipPath={`url(#frv-${r.task.id})`} filter="url(#fr-blur)">
+              <g clipPath={`url(#frv-${r.task.id})`} filter={`url(#frlens-${r.task.id})`}>
                 {baseBg}
                 {bgFills}
                 {bgLines}

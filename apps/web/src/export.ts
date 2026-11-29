@@ -2,7 +2,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDur
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, lensFilterDef, FROST_BLUR_DEF, glassTint, glassBlendMode } from './fill';
+import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from './fill';
 import { log } from './logger';
 
 export interface ExportOpts {
@@ -143,11 +143,18 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         .join('')}</mask>`
     : '';
   parts.push(
-    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${FROST_BLUR_DEF}${liquid
+    `<defs>${rows.map((r) => (r.type === 'task' ? barDefs(r.task) : '')).join('')}${liquid
       .map((r) => {
         const x = dateToX(r.task.start, origin, o.pxPerDay);
         const y = r.y + (r.h - barH) / 2;
         return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * o.pxPerDay, barH);
+      })
+      .join('')}${holeRows
+      .filter((r) => r.task.fill.type === 'frosted')
+      .map((r) => {
+        const x = dateToX(r.task.start, origin, o.pxPerDay);
+        const y = r.y + (r.h - barH) / 2;
+        return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * o.pxPerDay, barH, 4);
       })
       .join('')}${hole}</defs>`,
   );
@@ -167,7 +174,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     if (r.task.fill.type === 'frosted') {
       parts.push(`<clipPath id="frv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}"/></clipPath>`);
       parts.push(
-        `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#fr-blur)">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}</g>`,
+        `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#frlens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}</g>`,
       );
       parts.push(`<g transform="${tf}">${tint}</g>`);
       continue;

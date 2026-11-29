@@ -19,8 +19,7 @@ export const LIQUID_BLUR_DEF =
   '<filter id="lg-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>';
 export const LIQUID_EDGE_BLUR_DEF =
   '<filter id="lg-edge-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.5"/></filter>';
-export const FROST_BLUR_DEF =
-  '<filter id="fr-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>';
+
 
 const GRAD_COORD: Record<string, [number, number, number, number]> = {
   lr: [0, 0, 1, 0],
@@ -253,7 +252,7 @@ const BX = gUri(bowStops, true, 'g');
 const KEEP_R = '<feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1"/>';
 const KEEP_G = '<feColorMatrix type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1"/>';
 
-export function lensFilterDef(id: string, x: number, y: number, w: number, h: number): string {
+export function lensFilterDef(id: string, x: number, y: number, w: number, h: number, blur = 0.5): string {
   const img = (href: string, res: string) =>
     `<feImage href="${href}" preserveAspectRatio="none" x="${x}" y="${y}" width="${w}" height="${h}" result="${res}"/>`;
   return (
@@ -268,7 +267,7 @@ export function lensFilterDef(id: string, x: number, y: number, w: number, h: nu
     KEEP_G.replace('/>', ' in="dy0" result="dy"/>') +
     `<feComposite in="dx" in2="dy" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
     `<feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
-    `<feGaussianBlur in="d" stdDeviation="0.5"/>` +
+    `<feGaussianBlur in="d" stdDeviation="${blur}"/>` +
     `</filter>`
   );
 }
