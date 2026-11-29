@@ -339,10 +339,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const liquidRows = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
   );
-  const frostRows = rows.filter(
-    (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'frosted',
+  const holeRows = rows.filter(
+    (r): r is Extract<Row, { type: 'task' }> =>
+      r.type === 'task' && (r.task.fill.type === 'liquid' || r.task.fill.type === 'frosted'),
   );
-  const holeRows = [...liquidRows, ...frostRows];
   const solidRows = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> =>
       r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',

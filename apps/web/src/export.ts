@@ -122,10 +122,10 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   const liquid = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'liquid',
   );
-  const frost = rows.filter(
-    (r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.fill.type === 'frosted',
+  const holeRows = rows.filter(
+    (r): r is Extract<Row, { type: 'task' }> =>
+      r.type === 'task' && (r.task.fill.type === 'liquid' || r.task.fill.type === 'frosted'),
   );
-  const holeRows = [...liquid, ...frost];
   const tf = `translate(${o.sidebarWidth},${headerH})`;
   const hole = holeRows.length
     ? `<mask id="lg-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="${chartW}" height="${bodyH}"><rect width="${chartW}" height="${bodyH}" fill="#fff"/>${holeRows
