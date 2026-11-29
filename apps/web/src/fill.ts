@@ -91,6 +91,7 @@ export function barBody(
   inside: boolean,
   outsideColor: string,
   theme: 'light' | 'dark' = 'light',
+  omitText = false,
 ): string {
   const rx = (t.radius * g.h) / 2;
   const op = t.opacity;
@@ -148,11 +149,13 @@ export function barBody(
     parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
   }
 
-  const tx = inside ? g.x + 10 : g.x + g.w + 8;
-  const fill = inside ? textOn(t.color) : outsideColor;
-  parts.push(
-    `<text x="${tx}" y="${g.y + g.h / 2}" dominant-baseline="central" font-size="12" fill="${fill}">${esc(label)}</text>`,
-  );
+  if (!omitText) {
+    const tx = inside ? g.x + 10 : g.x + g.w + 8;
+    const fill = inside ? textOn(t.color) : outsideColor;
+    parts.push(
+      `<text x="${tx}" y="${g.y + g.h / 2}" dominant-baseline="central" font-size="12" fill="${fill}">${esc(label)}</text>`,
+    );
+  }
   return parts.join('');
 }
 

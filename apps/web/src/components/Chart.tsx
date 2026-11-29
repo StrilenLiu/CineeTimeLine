@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from '../fill';
+import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode, textOn } from '../fill';
 
 const HANDLE = 8;
 
@@ -355,9 +355,19 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
     (r): r is Extract<Row, { type: 'task' }> =>
       r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',
   );
-  const bodiesExcept = (exceptId: string) =>
-    rows
-      .filter((r): r is Extract<Row, { type: 'task' }> => r.type === 'task' && r.task.id !== exceptId)
+  const glassOrder = new Map(drawRows.map((r, i) => [r.task.id, i] as [string, number]));
+  // 背景副本只包含"位于当前条之后（下方）"的条，避免前方条的颜色/文字渗进当前条
+  const bodiesExcept = (exceptId: string) => {
+    const ei = glassOrder.get(exceptId) ?? Number.MAX_SAFE_INTEGER;
+    return rows
+      .filter(
+        (r): r is Extract<Row, { type: 'task' }> =>
+          r.type === 'task' &&
+          r.task.id !== exceptId &&
+          (r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted'
+            ? true
+            : (glassOrder.get(r.task.id) ?? 0) < ei),
+      )
       .map((r) => {
         const x = dateToX(r.task.start, originISO, pxPerDay);
         const w = taskDurationDays(r.task) * pxPerDay;
@@ -375,10 +385,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         return glassTint(r.task, { x, y, w, h: barH }, theme) + body;
       })
       .join('');
+  };
   const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
     a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const baseBg = <rect x={0} y={0} width={width} height={height} style={{ fill: 'var(--bg)' }} />;
-  const renderBar = (r: Extract<Row, { type: 'task' }>) => {
+  const renderBar = (r: Extract<Row, { type: 'task' }>, omitText = false) => {
     const task = r.task;
     const x = dateToX(task.start, originISO, pxPerDay);
     const w = taskDurationDays(task) * pxPerDay;
@@ -400,7 +411,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
       >
         <g
           dangerouslySetInnerHTML={{
-            __html: barBody(task, { x, y, w, h: barH }, label, inside, 'var(--text-soft)', theme),
+            __html: barBody(task, { x, y, w, h: barH }, label, inside, 'var(--text-soft)', theme, omitText),
           }}
         />
         <rect className="handle" x={x} y={y} width={HANDLE} height={barH} fill="transparent" />
@@ -497,7 +508,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
       {todayX >= 0 && todayX <= width && (
         <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
       )}
-      {solidRows.map(renderBar)}
+      {solidRows.map((r) => renderBar(r))}
       {drawRows.map((r) => {
         const off = freeOff(r.task.id, r.y, r.h);
         const x = dateToX(r.task.start, originISO, pxPerDay);
@@ -574,7 +585,28 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           };
           return !drawRows.some((h, j) => j > i && overlap(mr(r), mr(h)));
         })
-        .map(renderBar)}
+        .map((r) => renderBar(r, true))}
+      {holeRows.map((r) => {
+        const off = freeOff(r.task.id, r.y, r.h);
+        const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
+        const w = taskDurationDays(r.task) * pxPerDay;
+        const y = r.y + (r.h - barH) / 2 + off.dy;
+        const inside = w >= 90;
+        const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
+        return (
+          <text
+            key={'gt' + r.task.id}
+            x={inside ? x + 10 : x + w + 8}
+            y={y + barH / 2}
+            dominantBaseline="central"
+            fontSize={12}
+            fill={inside ? textOn(r.task.color) : 'var(--text-soft)'}
+            pointerEvents="none"
+          >
+            {label}
+          </text>
+        );
+      })}
       {marquee && (
         <rect
           x={Math.min(marquee.x0, marquee.x1)}
