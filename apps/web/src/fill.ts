@@ -214,12 +214,13 @@ const hex2 = (v: number) =>
   Math.round(Math.max(0, Math.min(1, v)) * 255)
     .toString(16)
     .padStart(2, '0');
-// signed + 中心死区：|u|<0.45 位移恒 0（中央不弯曲），之外二次 ramp 到边缘最大，镜像对称
+// signed + 中心死区 + 边界归零：|u|<0.45 恒 0；边界 |u|=1 也归 0（与外部连续不台阶）；
+// 峰值在靠近边缘内侧（正弦鼓包），镜像对称 → 弯曲只出现在边缘内侧且边界不错位
 const signedStops = Array.from({ length: 41 }, (_, i) => {
   const t = i / 40;
   const u = 2 * t - 1;
   const a = Math.abs(u);
-  const w = a < 0.45 ? 0 : Math.pow((a - 0.45) / 0.55, 2);
+  const w = a < 0.45 ? 0 : Math.sin((Math.PI * (a - 0.45)) / 0.55);
   return `${t}:${hex2(0.5 + 0.5 * Math.sign(u) * w)}`;
 }).join(',');
 // 正弦 bow：两端 0、中段 1 → 竖线/横线圆滑弯曲
@@ -266,7 +267,7 @@ export function lensFilterDef(id: string, x: number, y: number, w: number, h: nu
     `<feComposite in="gv" in2="bx" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dy0"/>` +
     KEEP_G.replace('/>', ' in="dy0" result="dy"/>') +
     `<feComposite in="dx" in2="dy" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
     `<feGaussianBlur in="d" stdDeviation="${blur}"/>` +
     `</filter>`
   );
