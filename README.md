@@ -186,7 +186,7 @@ apps/desktop       Tauri 2 桌面壳与原生文件桥接
 
 打开支付宝扫描下方二维码，即可转账 / 加为好友，金额完全自愿、不设门槛：
 
-![支付宝打赏二维码](docs/images/donate-alipay.png)
+<img src="docs/images/donate-alipay.png" alt="支付宝打赏二维码" width="300" />
 
 打赏纯属自愿，不影响任何功能的使用；本软件（妙轴）始终免费开源。
 

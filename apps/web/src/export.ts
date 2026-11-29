@@ -289,7 +289,8 @@ function download(blob: Blob, filename: string): void {
 }
 
 async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 'image/jpeg', bg: string, dpi = 72): Promise<Blob> {
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  // 用 data URL 而非 blob URL：macOS WKWebView 对 blob SVG 解码不稳定（SVG rasterize failed）
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image();
