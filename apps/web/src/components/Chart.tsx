@@ -358,7 +358,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const body = barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
         if (r.task.fill.type === 'frosted') {
           const rx = (r.task.radius * barH) / 2;
-          return `<g filter="url(#fr-blur)"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${body}</g>`;
+          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>`;
         }
         return glassTint(r.task, { x, y, w, h: barH }, theme) + body;
       })
