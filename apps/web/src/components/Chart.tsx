@@ -344,6 +344,13 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
       r.type === 'task' && (r.task.fill.type === 'liquid' || r.task.fill.type === 'frosted'),
   );
   const frostedRows = holeRows.filter((r) => r.task.fill.type === 'frosted');
+  // 被拖拽的玻璃条始终置于最前，避免拖拽方向影响前后层序
+  const drawRows = freeDrag
+    ? [
+        ...holeRows.filter((r) => !freeDrag.ids.includes(r.task.id)),
+        ...holeRows.filter((r) => freeDrag.ids.includes(r.task.id)),
+      ]
+    : holeRows;
   const solidRows = rows.filter(
     (r): r is Extract<Row, { type: 'task' }> =>
       r.type === 'task' && r.task.fill.type !== 'liquid' && r.task.fill.type !== 'frosted',
@@ -491,7 +498,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         <line x1={todayX} y1={0} x2={todayX} y2={height} style={{ stroke: 'var(--today)' }} strokeWidth={1.5} />
       )}
       {solidRows.map(renderBar)}
-      {holeRows.map((r) => {
+      {drawRows.map((r) => {
         const off = freeOff(r.task.id, r.y, r.h);
         const x = dateToX(r.task.start, originISO, pxPerDay);
         const w = taskDurationDays(r.task) * pxPerDay;
@@ -554,15 +561,18 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           </g>
         );
       })}
-      {holeRows
+      {drawRows
         .filter((r, i) => {
-          const mr = (q: Extract<Row, { type: 'task' }>) => ({
-            x: dateToX(q.task.start, originISO, pxPerDay),
-            y: q.y + (q.h - barH) / 2,
-            w: taskDurationDays(q.task) * pxPerDay,
-            h: barH,
-          });
-          return !holeRows.some((h, j) => j > i && overlap(mr(r), mr(h)));
+          const mr = (q: Extract<Row, { type: 'task' }>) => {
+            const off = freeOff(q.task.id, q.y, q.h);
+            return {
+              x: dateToX(q.task.start, originISO, pxPerDay) + off.dx,
+              y: q.y + (q.h - barH) / 2 + off.dy,
+              w: taskDurationDays(q.task) * pxPerDay,
+              h: barH,
+            };
+          };
+          return !drawRows.some((h, j) => j > i && overlap(mr(r), mr(h)));
         })
         .map(renderBar)}
       {marquee && (
