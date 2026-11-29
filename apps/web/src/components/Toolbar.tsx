@@ -6,6 +6,7 @@ import { useStore } from '../store';
 import { resolveTheme, useSettings } from '../settings';
 import { useT } from '../i18n';
 import { exportChart, exportJSON } from '../export';
+import { exportFileName } from '../filename';
 import { isTauri, openTextFile, saveTextFile } from '../desktop';
 import { log } from '../logger';
 import { Icon } from './Icon';
@@ -106,7 +107,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     const s = useSettings.getState();
     try {
       if (format === 'json') {
-        const handled = await saveTextFile(`${project.name || 'cinee'}.json`, JSON.stringify(project, null, 2));
+        const handled = await saveTextFile(exportFileName(project.name || 'Cinee Project', 'json'), JSON.stringify(project, null, 2));
         if (!handled) exportJSON(project);
       } else {
         await exportChart(project, format, {
@@ -117,6 +118,7 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           theme: resolveTheme(s.theme),
           showRowLines: s.showRowLines,
           showToday,
+          nameAlign: s.projectNameAlign,
         });
       }
     } catch (err) {

@@ -34,6 +34,7 @@ export interface Settings {
   sidebarWidth: number;
   bindings: Record<BindingAction, string>;
   dragSnap: boolean;
+  projectNameAlign: 'left' | 'center' | 'right';
 }
 
 const KEY = 'cinee.settings.v1';
@@ -46,6 +47,7 @@ const DEFAULTS: Settings = {
   sidebarWidth: 260,
   bindings: { ...DEFAULT_BINDINGS },
   dragSnap: true,
+  projectNameAlign: 'center',
 };
 
 function load(): Settings {
@@ -80,8 +82,8 @@ useSettings.subscribe((s) => {
   clearTimeout(timer);
   timer = setTimeout(() => {
     try {
-      const { lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap } = s;
-      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap }));
+      const { lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap, projectNameAlign } = s;
+      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap, projectNameAlign }));
     } catch {
       // 存储失败不影响使用
     }

@@ -1,3 +1,5 @@
+import { exportFileName } from './filename';
+
 export interface LogEntry {
   time: string;
   level: 'info' | 'warn' | 'error';
@@ -38,7 +40,7 @@ export function exportLogs(): void {
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `cinee-log-${new Date().toISOString().slice(0, 10)}.log`;
+  a.download = exportFileName('Cinee Log', 'log');
   a.click();
   URL.revokeObjectURL(a.href);
 }

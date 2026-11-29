@@ -33,6 +33,7 @@ export default function App() {
   const theme = useSettings((s) => s.theme);
   const rowHeight = useSettings((s) => s.rowHeight);
   const sidebarWidth = useSettings((s) => s.sidebarWidth);
+  const projectNameAlign = useSettings((s) => s.projectNameAlign);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [modal, setModal] = useState<ModalKind | null>(null);
@@ -190,6 +191,7 @@ export default function App() {
                   onFocus={() => beginBatch()}
                   onBlur={() => endBatch(true)}
                   title={t('name')}
+                  style={{ textAlign: projectNameAlign }}
                 />
                 <span className="corner-label">{lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</span>
               </div>

@@ -5,6 +5,7 @@ import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
 import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from './fill';
 import { log } from './logger';
+import { exportFileName } from './filename';
 
 export interface ExportOpts {
   pxPerDay: number;
@@ -14,6 +15,7 @@ export interface ExportOpts {
   theme: 'light' | 'dark';
   showRowLines: boolean;
   showToday: boolean;
+  nameAlign: 'left' | 'center' | 'right';
 }
 
 const PALETTES = {
@@ -52,7 +54,11 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   const origin = addDaysISO(minStart, -2);
   const totalDays = diffDays(maxEnd, origin) + 4;
   const header = buildHeader(origin, totalDays, o.pxPerDay, o.lang);
-  const rows = buildRows(project, o.rowHeight);
+  // 导出包含全部内容：忽略分组折叠，避免折叠组内任务漏导
+  const rows = buildRows(
+    { ...project, groups: project.groups.map((g) => ({ ...g, collapsed: false })) },
+    o.rowHeight,
+  );
   const barH = barHeight(o.rowHeight);
   const headerH = 52;
   const bodyH = Math.max(bodyHeight(rows), 80);
@@ -236,7 +242,9 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   // 左侧任务列
   const side: string[] = [];
   side.push(`<rect x="0" y="0" width="${o.sidebarWidth}" height="${H}" fill="${p.bg}"/>`);
-  side.push(`<text x="12" y="${headerH - 26}" font-size="13" font-weight="600" fill="${p.text}">${esc(fitText(project.name || 'cinee', o.sidebarWidth - 24, 13))}</text>`);
+  const nameX = o.nameAlign === 'center' ? o.sidebarWidth / 2 : o.nameAlign === 'right' ? o.sidebarWidth - 12 : 12;
+  const nameAnchor = o.nameAlign === 'center' ? 'middle' : o.nameAlign === 'right' ? 'end' : 'start';
+  side.push(`<text x="${nameX}" y="${headerH - 26}" text-anchor="${nameAnchor}" font-size="13" font-weight="600" fill="${p.text}">${esc(fitText(project.name || 'cinee', o.sidebarWidth - 24, 13))}</text>`);
   side.push(`<text x="12" y="${headerH - 10}" font-size="11" letter-spacing="1" fill="${p.faint}">${o.lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</text>`);
   for (const r of rows) {
     const cy = headerH + r.y + r.h / 2;
@@ -294,13 +302,13 @@ async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 
 }
 
 export function exportJSON(project: Project): void {
-  download(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }), `${project.name || 'cinee'}.json`);
+  download(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }), exportFileName(project.name || 'Cinee Project', 'json'));
   log('导出 JSON 项目');
 }
 
 export async function exportChart(project: Project, format: 'png' | 'jpg' | 'pdf', o: ExportOpts): Promise<void> {
   const { svg, width, height } = buildExportSVG(project, o);
-  const base = `${project.name || 'cinee'}-${todayISO()}`;
+  const base = exportFileName(project.name || 'Cinee Chart', format);
   const bg = PALETTES[o.theme].bg;
   if (format === 'pdf') {
     const blob = await rasterize(svg, width, height, 'image/png', bg);
@@ -317,10 +325,10 @@ export async function exportChart(project: Project, format: 'png' | 'jpg' | 'pdf
       hotfixes: ['px_scaling'],
     });
     pdf.addImage(dataUrl, 'PNG', 0, 0, width, height);
-    pdf.save(`${base}.pdf`);
+    pdf.save(base);
   } else {
     const blob = await rasterize(svg, width, height, format === 'png' ? 'image/png' : 'image/jpeg', bg);
-    download(blob, `${base}.${format}`);
+    download(blob, base);
   }
   log(`导出 ${format.toUpperCase()}（${Math.round(width)}×${Math.round(height)}px，${o.pxPerDay}px/天）`);
 }

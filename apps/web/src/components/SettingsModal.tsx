@@ -84,6 +84,17 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
             <span>{t('dragSnap')}</span>
             <Switch on={s.dragSnap} onChange={(v) => s.set({ dragSnap: v })} />
           </div>
+          <label className="srow">
+            <span>{t('projectNameAlign')}</span>
+            <select
+              value={s.projectNameAlign}
+              onChange={(e) => s.set({ projectNameAlign: e.target.value as 'left' | 'center' | 'right' })}
+            >
+              <option value="left">{t('alignLeft')}</option>
+              <option value="center">{t('alignCenter')}</option>
+              <option value="right">{t('alignRight')}</option>
+            </select>
+          </label>
         </div>
       )}
       {tab === 'shortcuts' && (
