@@ -39,6 +39,8 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFmt, setExportFmt] = useState<'png' | 'jpg' | 'pdf' | null>(null);
   const [showToday, setShowToday] = useState(true);
+  const [exportDpi, setExportDpi] = useState(72);
+  const [exportScope, setExportScope] = useState<'all' | 'selected'>('all');
   const exportRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const sortTimer = useRef<number | undefined>(undefined);
@@ -105,6 +107,10 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     setExportOpen(false);
     const { project } = useStore.getState();
     const s = useSettings.getState();
+    if (format !== 'json' && exportScope === 'selected' && selectedIds.length === 0) {
+      window.alert(t('noSelectionExport'));
+      return;
+    }
     try {
       if (format === 'json') {
         const handled = await saveTextFile(exportFileName(project.name || 'Cinee Project', 'json'), JSON.stringify(project, null, 2));
@@ -119,6 +125,9 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           showRowLines: s.showRowLines,
           showToday,
           nameAlign: s.projectNameAlign,
+          dpi: exportDpi,
+          scope: exportScope,
+          selectedIds,
         });
       }
     } catch (err) {
@@ -240,6 +249,26 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           <span>{t('showTodayLine')}</span>
           <Switch on={showToday} onChange={setShowToday} />
         </div>
+        <label className="srow">
+          <span>{t('exportDpi')}</span>
+          <input
+            className="dpi-input"
+            type="number"
+            min={36}
+            max={600}
+            step={1}
+            value={exportDpi}
+            onChange={(e) => setExportDpi(Math.max(36, Math.min(600, Number(e.target.value) || 72)))}
+            title={t('dpiHint')}
+          />
+        </label>
+        <label className="srow">
+          <span>{t('exportScope')}</span>
+          <select value={exportScope} onChange={(e) => setExportScope(e.target.value as 'all' | 'selected')}>
+            <option value="all">{t('scopeAll')}</option>
+            <option value="selected">{t('scopeSelected')}</option>
+          </select>
+        </label>
         <div className="modal-actions">
           <button className="tbtn" onClick={() => setExportFmt(null)}>{t('cancel')}</button>
           <button

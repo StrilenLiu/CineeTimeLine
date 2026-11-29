@@ -176,6 +176,15 @@ body {
   color: var(--text-faint);
   letter-spacing: 1px;
 }
+.dpi-input {
+  width: 84px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 4px 6px;
+  font-size: 13px;
+}
 .time-header { position: relative; flex: none; height: 52px; }
 .tier { position: absolute; left: 0; right: 0; }
 .tier.major { top: 0; height: 22px; border-bottom: 1px solid var(--rowline); }

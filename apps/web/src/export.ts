@@ -16,6 +16,9 @@ export interface ExportOpts {
   showRowLines: boolean;
   showToday: boolean;
   nameAlign: 'left' | 'center' | 'right';
+  dpi: number;
+  scope: 'all' | 'selected';
+  selectedIds: string[];
 }
 
 const PALETTES = {
@@ -48,15 +51,19 @@ function fitText(s: string, maxPx: number, fontPx: number): string {
 }
 
 export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; width: number; height: number } {
-  if (!project.tasks.length) throw new Error('no tasks');
-  const minStart = project.tasks.reduce((m, t) => (diffDays(t.start, m) < 0 ? t.start : m), project.tasks[0].start);
-  const maxEnd = project.tasks.reduce((m, t) => (diffDays(t.end, m) > 0 ? t.end : m), project.tasks[0].end);
+  const tasks = o.scope === 'selected' ? project.tasks.filter((t) => o.selectedIds.includes(t.id)) : project.tasks;
+  if (!tasks.length) throw new Error('no tasks');
+  const groups =
+    o.scope === 'selected' ? project.groups.filter((g) => tasks.some((t) => t.groupId === g.id)) : project.groups;
+  const scoped: Project = { ...project, tasks, groups };
+  const minStart = tasks.reduce((m, t) => (diffDays(t.start, m) < 0 ? t.start : m), tasks[0].start);
+  const maxEnd = tasks.reduce((m, t) => (diffDays(t.end, m) > 0 ? t.end : m), tasks[0].end);
   const origin = addDaysISO(minStart, -2);
   const totalDays = diffDays(maxEnd, origin) + 4;
   const header = buildHeader(origin, totalDays, o.pxPerDay, o.lang);
   // 导出包含全部内容：忽略分组折叠，避免折叠组内任务漏导
   const rows = buildRows(
-    { ...project, groups: project.groups.map((g) => ({ ...g, collapsed: false })) },
+    { ...scoped, groups: scoped.groups.map((g) => ({ ...g, collapsed: false })) },
     o.rowHeight,
   );
   const barH = barHeight(o.rowHeight);
@@ -276,7 +283,7 @@ function download(blob: Blob, filename: string): void {
   URL.revokeObjectURL(a.href);
 }
 
-async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 'image/jpeg', bg: string): Promise<Blob> {
+async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 'image/jpeg', bg: string, dpi = 72): Promise<Blob> {
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -285,7 +292,7 @@ async function rasterize(svg: string, w: number, h: number, type: 'image/png' | 
       i.onerror = () => reject(new Error('SVG rasterize failed'));
       i.src = url;
     });
-    const scale = Math.min(1, 10000 / w, 10000 / h);
+    const scale = Math.min(dpi / 72, 10000 / w, 10000 / h);
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
@@ -311,7 +318,7 @@ export async function exportChart(project: Project, format: 'png' | 'jpg' | 'pdf
   const base = exportFileName(project.name || 'Cinee Chart', format);
   const bg = PALETTES[o.theme].bg;
   if (format === 'pdf') {
-    const blob = await rasterize(svg, width, height, 'image/png', bg);
+    const blob = await rasterize(svg, width, height, 'image/png', bg, o.dpi);
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => resolve(r.result as string);
@@ -327,7 +334,7 @@ export async function exportChart(project: Project, format: 'png' | 'jpg' | 'pdf
     pdf.addImage(dataUrl, 'PNG', 0, 0, width, height);
     pdf.save(base);
   } else {
-    const blob = await rasterize(svg, width, height, format === 'png' ? 'image/png' : 'image/jpeg', bg);
+    const blob = await rasterize(svg, width, height, format === 'png' ? 'image/png' : 'image/jpeg', bg, o.dpi);
     download(blob, base);
   }
   log(`导出 ${format.toUpperCase()}（${Math.round(width)}×${Math.round(height)}px，${o.pxPerDay}px/天）`);
