@@ -176,11 +176,15 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         ? `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="none" stroke="${resolveBorderColor(r.task, o.theme)}" stroke-width="${r.task.borderWidth}"/>`
         : '');
     if (r.task.fill.type === 'frosted') {
+      const frTint =
+        `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>` +
+        (r.task.borderWidth > 0
+          ? `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="none" stroke="${resolveBorderColor(r.task, o.theme)}" stroke-width="${r.task.borderWidth}"/>`
+          : '');
       parts.push(`<clipPath id="frv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}"/></clipPath>`);
       parts.push(
-        `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#frlens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}</g>`,
+        `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#frlens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}${frTint}</g>`,
       );
-      parts.push(`<g transform="${tf}">${tint}</g>`);
       continue;
     }
     parts.push(`<clipPath id="lgv-${r.task.id}"><rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}"/></clipPath>`);

@@ -519,6 +519,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
           </>
         );
         if (r.task.fill.type === 'frosted') {
+          const frx = (r.task.radius * barH) / 2;
           return (
             <g key={'fr' + r.task.id}>
               <clipPath id={`frv-${r.task.id}`}>{vclip}</clipPath>
@@ -527,8 +528,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 {bgFills}
                 {bgLines}
                 <g dangerouslySetInnerHTML={{ __html: bodiesExcept(r.task.id) }} />
+                <rect x={vx} y={vy} width={w} height={barH} rx={frx} fill={r.task.color} fillOpacity={0.6 * r.task.opacity} />
+                {r.task.borderWidth > 0 && (
+                  <rect x={vx} y={vy} width={w} height={barH} rx={frx} fill="none" stroke={resolveBorderColor(r.task, theme)} strokeWidth={r.task.borderWidth} />
+                )}
               </g>
-              {tint}
             </g>
           );
         }
