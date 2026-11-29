@@ -359,7 +359,11 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const body = barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
         if (r.task.fill.type === 'frosted') {
           const rx = (r.task.radius * barH) / 2;
-          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>`;
+          const outline =
+            r.task.borderWidth > 0
+              ? `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="none" stroke="${resolveBorderColor(r.task, theme)}" stroke-width="${r.task.borderWidth}"/>`
+              : '';
+          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${outline}`;
         }
         return glassTint(r.task, { x, y, w, h: barH }, theme) + body;
       })
@@ -455,7 +459,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 const off = freeOff(r.task.id, r.y, r.h);
                 const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
                 const y = r.y + (r.h - barH) / 2 + off.dy;
-                return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH, 0.5, (r.task.radius * barH) / 2);
+                return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH);
               })
               .join('') +
             frostedRows
@@ -463,7 +467,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 const off = freeOff(r.task.id, r.y, r.h);
                 const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
                 const y = r.y + (r.h - barH) / 2 + off.dy;
-                return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH, 4, (r.task.radius * barH) / 2);
+                return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH, 4);
               })
               .join('') +
             (holeRows.length
