@@ -253,7 +253,19 @@ const BX = gUri(bowStops, true, 'g');
 const KEEP_R = '<feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1"/>';
 const KEEP_G = '<feColorMatrix type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1"/>';
 
-export function lensFilterDef(id: string, x: number, y: number, w: number, h: number, blur = 0.5): string {
+// 圆角 feather 遮罩：位移在圆角边界归零，避免端盖处玻璃内外割裂
+const maskUri = (w: number, h: number, rx: number) => {
+  const f = h * 0.25;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
+    `<defs><filter id="b" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f / 2}"/></filter></defs>` +
+    `<rect width="${w}" height="${h}" fill="#000"/>` +
+    `<rect x="${f / 2}" y="${f / 2}" width="${Math.max(0, w - f)}" height="${Math.max(0, h - f)}" rx="${Math.max(0, rx - f / 2)}" fill="#fff" filter="url(#b)"/>` +
+    `</svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+};
+
+export function lensFilterDef(id: string, x: number, y: number, w: number, h: number, blur = 0.5, rx = 0): string {
   const img = (href: string, res: string) =>
     `<feImage href="${href}" preserveAspectRatio="none" x="${x}" y="${y}" width="${w}" height="${h}" result="${res}"/>`;
   return (
@@ -266,7 +278,10 @@ export function lensFilterDef(id: string, x: number, y: number, w: number, h: nu
     img(BX, 'bx') +
     `<feComposite in="gv" in2="bx" operator="arithmetic" k1="1" k2="0" k3="-0.5" k4="0.5" result="dy0"/>` +
     KEEP_G.replace('/>', ' in="dy0" result="dy"/>') +
-    `<feComposite in="dx" in2="dy" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
+    img(maskUri(w, h, rx), 'msk') +
+    `<feComposite in="dx" in2="msk" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="dxm"/>` +
+    `<feComposite in="dy" in2="msk" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="dym"/>` +
+    `<feComposite in="dxm" in2="dym" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="map"/>` +
     `<feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
     `<feGaussianBlur in="d" stdDeviation="${blur}"/>` +
     `</filter>`

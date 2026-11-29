@@ -147,14 +147,14 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
       .map((r) => {
         const x = dateToX(r.task.start, origin, o.pxPerDay);
         const y = r.y + (r.h - barH) / 2;
-        return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * o.pxPerDay, barH);
+        return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * o.pxPerDay, barH, 0.5, (r.task.radius * barH) / 2);
       })
       .join('')}${holeRows
       .filter((r) => r.task.fill.type === 'frosted')
       .map((r) => {
         const x = dateToX(r.task.start, origin, o.pxPerDay);
         const y = r.y + (r.h - barH) / 2;
-        return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * o.pxPerDay, barH, 4);
+        return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * o.pxPerDay, barH, 4, (r.task.radius * barH) / 2);
       })
       .join('')}${hole}</defs>`,
   );

@@ -455,7 +455,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 const off = freeOff(r.task.id, r.y, r.h);
                 const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
                 const y = r.y + (r.h - barH) / 2 + off.dy;
-                return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH);
+                return lensFilterDef(`lens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH, 0.5, (r.task.radius * barH) / 2);
               })
               .join('') +
             frostedRows
@@ -463,7 +463,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                 const off = freeOff(r.task.id, r.y, r.h);
                 const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
                 const y = r.y + (r.h - barH) / 2 + off.dy;
-                return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH, 4);
+                return lensFilterDef(`frlens-${r.task.id}`, x, y, taskDurationDays(r.task) * pxPerDay, barH, 4, (r.task.radius * barH) / 2);
               })
               .join('') +
             (holeRows.length
