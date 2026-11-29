@@ -1,6 +1,6 @@
 # CineeTimeLine
 
-轻量级甘特 / 时间线规划工具。当前版本：**v0.30.0**。
+轻量级甘特 / 时间线规划工具。当前版本：**v0.31.0**。
 
 - 可缩放日历时间轴，日 / 周 / 月 / 季 / 年自适应刻度
 - 任务条拖拽移动、左右拉伸改期、上下拖动排序
@@ -10,17 +10,27 @@
 - PNG / JPG / PDF 导出，JSON 项目导入 / 导出
 - Web 版与 Tauri 2 桌面版共用同一套核心代码
 
+## 截图预览
+
+深色模式：
+
+![深色模式](docs/images/screenshot-dark.png)
+
+浅色模式：
+
+![浅色模式](docs/images/screenshot-light.png)
+
 ## 下载成品
 
 前往 GitHub Releases：
 
-<https://github.com/StrilenLiu/CineeTimeLine/releases/tag/v0.30.0>
+<https://github.com/StrilenLiu/CineeTimeLine/releases/tag/v0.31.0>
 
 | 平台 | 文件 | 说明 |
 | --- | --- | --- |
-| Windows x64 | `CineeTimeLine-v0.30.0-windows-x64-setup.exe` | NSIS 安装包 |
-| macOS Universal | `CineeTimeLine-v0.30.0-macos-universal.dmg` | Apple Silicon / Intel 通用磁盘镜像 |
-| 源码 | `CineeTimeLine-v0.30.0-source.zip` / `.tar.gz` | 不含 `node_modules` 与构建产物的源码包 |
+| Windows x64 | `CineeTimeLine-v0.31.0-windows-x64-setup.exe` | NSIS 安装包 |
+| macOS Universal | `CineeTimeLine-v0.31.0-macos-universal.dmg` | Apple Silicon / Intel 通用磁盘镜像 |
+| 源码 | `CineeTimeLine-v0.31.0-source.zip` / `.tar.gz` | 不含 `node_modules` 与构建产物的源码包 |
 
 > 当前桌面安装包未做代码签名 / 公证。Windows 可能提示 SmartScreen，macOS 可能提示无法验证开发者；请确认来源后选择继续运行，或在 macOS 中右键打开。
 
@@ -143,8 +153,8 @@ git push
 3. 创建并推送 `v*` tag，例如：
 
 ```bash
-git tag -a v0.30.0 -m "CineeTimeLine v0.30.0"
-git push origin v0.30.0
+git tag -a v0.31.0 -m "CineeTimeLine v0.31.0"
+git push origin v0.31.0
 ```
 
 `.github/workflows/release.yml` 会在 Windows 与 macOS runner 上构建安装包，并自动创建 / 更新 GitHub Release，上传：
@@ -165,3 +175,23 @@ apps/desktop       Tauri 2 桌面壳与原生文件桥接
 ## 数据与隐私
 
 项目数据保存在浏览器 / WebView 本地存储中，可通过 JSON 导入导出迁移。当前版本不包含云端账号与多人协作服务。
+
+## 支持作者
+
+如果 CineeTimeLine 对你有帮助，欢迎自愿打赏支持作者持续维护与更新。
+
+**支持作者 Buy me a Coffee！自愿选取金额！**
+
+打开支付宝扫描下方二维码，即可转账 / 加为好友，金额完全自愿、不设门槛：
+
+![支付宝打赏二维码](docs/images/donate-alipay.png)
+
+打赏纯属自愿，不影响任何功能的使用；本软件始终免费开源。
+
+## 许可
+
+本项目基于 **GPL-3.0** 免费开源：你可以自由使用、复制、修改与分发，但衍生作品须同样以 GPL-3.0 开源并保留署名与许可声明。
+
+完整许可文本见根目录 [LICENSE](LICENSE)。
+
+Copyright (C) 2026 StrilenLiu.

@@ -1,7 +1,8 @@
 {
   "name": "cineetimeline",
   "private": true,
-  "version": "0.30.0",
+  "version": "0.31.0",
+  "license": "GPL-3.0-only",
   "packageManager": "pnpm@12.6.0",
   "scripts": {
     "dev": "pnpm --filter @cinee/web dev",

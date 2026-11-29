@@ -39,6 +39,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.31.0',
+      date: '2026-11-29',
+      items: [
+        '浅色玻璃改 multiply 上色，白底也显色；叠加混色生效',
+        '玻璃按行序绘制；磨砂色块与线框同组同场变形不分离',
+        '移除嵌套滤镜恢复折射；位移边界归零消除错位；拖拽恒置前',
+        '主页新增截图、打赏（自愿金额）与 GPL-3.0 开源许可',
+      ],
+    },
+    {
       version: '0.30.0',
       date: '2026-11-28',
       items: [
@@ -314,6 +324,16 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.31.0',
+      date: '2026-11-29',
+      items: [
+        'Light-mode glass uses multiply tint so color shows on white; overlap blending works',
+        'Glass drawn in row order; frosted color block and outline deform together',
+        'Removed nested filter to restore refraction; boundary-zero displacement; dragged glass stays front',
+        'Homepage adds screenshots, voluntary donate (Alipay QR), and GPL-3.0 license',
+      ],
+    },
     {
       version: '0.30.0',
       date: '2026-11-28',

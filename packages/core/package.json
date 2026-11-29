@@ -1,7 +1,8 @@
 {
   "name": "@cinee/core",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "private": true,
+  "license": "GPL-3.0-only",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
