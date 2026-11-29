@@ -355,7 +355,8 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
         const w = taskDurationDays(r.task) * pxPerDay;
         const y = r.y + (r.h - barH) / 2;
         const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
-        return glassTint(r.task, { x, y, w, h: barH }, theme) + barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
+        const body = glassTint(r.task, { x, y, w, h: barH }, theme) + barBody(r.task, { x, y, w, h: barH }, label, w >= 90, 'var(--text-soft)', theme);
+        return r.task.fill.type === 'frosted' ? `<g filter="url(#fr-blur)">${body}</g>` : body;
       })
       .join('');
   const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
