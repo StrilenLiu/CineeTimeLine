@@ -6,13 +6,14 @@ interface Props {
   width: number;
   pxPerDay: number;
   originISO: string;
+  height?: number;
 }
 
-export default function TimeHeader({ header, width, pxPerDay, originISO }: Props) {
+export default function TimeHeader({ header, width, pxPerDay, originISO, height = 52 }: Props) {
   const today = todayISO();
   const todayX = dateToX(today, originISO, pxPerDay);
   return (
-    <div className="time-header" style={{ width }}>
+    <div className="time-header" style={{ width, height }}>
       <div className="tier major">
         {header.major.map((s) => (
           <div key={s.start} className="seg" style={{ left: s.x, width: s.width }}>
@@ -20,7 +21,7 @@ export default function TimeHeader({ header, width, pxPerDay, originISO }: Props
           </div>
         ))}
       </div>
-      <div className="tier minor">
+      <div className="tier minor" style={{ height: height - 22 }}>
         {header.minor.map((s) => {
           const wide = header.tier !== 'day';
           const cls =

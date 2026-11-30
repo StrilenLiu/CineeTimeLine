@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { buildHeader, clampPxPerDay, dateToX, diffDays, todayISO } from '@cinee/core';
+import { buildHeader, clampPxPerDay, dateToX, diffDays, headerHeight, todayISO } from '@cinee/core';
 import { useStore } from './store';
 import { resolveTheme, useSettings, comboFromEvent } from './settings';
 import { bodyHeight, buildRows, visibleTaskIds } from './rows';
@@ -34,6 +34,8 @@ export default function App() {
   const rowHeight = useSettings((s) => s.rowHeight);
   const sidebarWidth = useSettings((s) => s.sidebarWidth);
   const projectNameAlign = useSettings((s) => s.projectNameAlign);
+  const showWeekday = useSettings((s) => s.showWeekday);
+  const dateFormat = useSettings((s) => s.dateFormat);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [modal, setModal] = useState<ModalKind | null>(null);
@@ -46,9 +48,10 @@ export default function App() {
     return Math.max(diffDays(maxEnd, originISO) + 45, Math.ceil(1600 / pxPerDay));
   }, [project.tasks, originISO, pxPerDay]);
   const header = useMemo(
-    () => buildHeader(originISO, totalDays, pxPerDay, lang),
-    [originISO, totalDays, pxPerDay, lang],
+    () => buildHeader(originISO, totalDays, pxPerDay, lang, dateFormat, showWeekday),
+    [originISO, totalDays, pxPerDay, lang, dateFormat, showWeekday],
   );
+  const headerH = headerHeight(header.tier, showWeekday);
   const totalWidth = totalDays * pxPerDay;
   const height = Math.max(bodyHeight(rows), 240);
 
@@ -205,7 +208,7 @@ export default function App() {
                 />
                 <span className="corner-label">{lang === 'zh' ? '任务 / 分组' : 'Tasks / Groups'}</span>
               </div>
-              <TimeHeader header={header} width={totalWidth} pxPerDay={pxPerDay} originISO={originISO} />
+              <TimeHeader header={header} width={totalWidth} pxPerDay={pxPerDay} originISO={originISO} height={headerH} />
             </div>
             <div className="body-row">
               <Sidebar rows={rows} height={height} />

@@ -1,4 +1,4 @@
-# CineeTimeLine（妙轴）v0.34.0
+# CineeTimeLine（妙轴）v0.35.0
 
 发布日期：2026-11-30
 作者：StrilenLiu · <vfx@Strilen.com>
@@ -6,6 +6,9 @@
 
 ## 本版重点
 
+- 设置新增「时间线显示周几」开关（默认开）；关闭后日档位仅日期、表头变矮。
+- 设置新增「日期格式」：长格式 / ISO（2026-12）/ 简写（26-12）。
+- 主页截图更新；README 增加版本/许可/平台/导出/语言徽章。
 - 磨砂透字一致性：后方实心/液态条文字统一模糊透出；玻璃高光/边框被遮挡不丢失。
 - 桌面 PDF/PNG/JPG 原生"另存为"命名弹窗；补 fs:allow-write-file；关闭恢复直接关闭。
 - SEO：README / package keywords / index.html meta 植入甘特图、计划表、项目计划、项目排期、日程表、甘特图导出、美观、简洁等关键词；GitHub topics 同步。
@@ -28,10 +31,10 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `CineeTimeLine-v0.34.0-windows-x64-setup.exe` | Windows x64 安装包 |
-| `CineeTimeLine-v0.34.0-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
-| `CineeTimeLine-v0.34.0-source.zip` | 源码包，ZIP |
-| `CineeTimeLine-v0.34.0-source.tar.gz` | 源码包，tar.gz |
+| `CineeTimeLine-v0.35.0-windows-x64-setup.exe` | Windows x64 安装包 |
+| `CineeTimeLine-v0.35.0-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
+| `CineeTimeLine-v0.35.0-source.zip` | 源码包，ZIP |
+| `CineeTimeLine-v0.35.0-source.tar.gz` | 源码包，tar.gz |
 | `SHA256SUMS.txt` | 上述资产校验和 |
 
 GitHub 也会自动提供该 tag 的 `Source code (zip)` / `Source code (tar.gz)`。

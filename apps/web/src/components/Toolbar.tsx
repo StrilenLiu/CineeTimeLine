@@ -132,6 +132,8 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           scope: exportScope,
           selectedIds,
           includeCollapsed: exportCollapsed,
+          showWeekday: s.showWeekday,
+          dateFormat: s.dateFormat,
         });
       }
     } catch (err) {

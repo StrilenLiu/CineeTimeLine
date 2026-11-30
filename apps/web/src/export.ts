@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDurationDays, todayISO } from '@cinee/core';
+import { addDaysISO, buildHeader, dateToX, diffDays, headerHeight, resolveBorderColor, taskDurationDays, todayISO } from '@cinee/core';
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
@@ -21,6 +21,8 @@ export interface ExportOpts {
   scope: 'all' | 'selected';
   selectedIds: string[];
   includeCollapsed: boolean;
+  showWeekday: boolean;
+  dateFormat: 'long' | 'iso' | 'short';
 }
 
 const PALETTES = {
@@ -66,14 +68,14 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   const maxEnd = tasks.reduce((m, t) => (diffDays(t.end, m) > 0 ? t.end : m), tasks[0].end);
   const origin = addDaysISO(minStart, -2);
   const totalDays = diffDays(maxEnd, origin) + 4;
-  const header = buildHeader(origin, totalDays, o.pxPerDay, o.lang);
+  const header = buildHeader(origin, totalDays, o.pxPerDay, o.lang, o.dateFormat, o.showWeekday);
   // 导出包含全部内容：忽略分组折叠，避免折叠组内任务漏导
   const rows = buildRows(
     { ...scoped, groups: scoped.groups.map((g) => ({ ...g, collapsed: o.includeCollapsed ? false : g.collapsed })) },
     o.rowHeight,
   );
   const barH = barHeight(o.rowHeight);
-  const headerH = 52;
+  const headerH = headerHeight(header.tier, o.showWeekday);
   const bodyH = Math.max(bodyHeight(rows), 80);
   const chartW = totalDays * o.pxPerDay;
   const W = o.sidebarWidth + chartW;

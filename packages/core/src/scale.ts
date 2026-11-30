@@ -16,6 +16,8 @@ import type { Lang } from './time';
 
 export type Tier = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
+export type DateFormat = 'long' | 'iso' | 'short';
+
 export const MIN_PX_PER_DAY = 0.5;
 export const MAX_PX_PER_DAY = 120;
 
@@ -159,15 +161,34 @@ function buildWeekends(originISO: string, totalDays: number, pxPerDay: number) {
   return out;
 }
 
-export function buildHeader(originISO: string, totalDays: number, pxPerDay: number, lang: Lang = 'zh'): HeaderModel {
+export function buildHeader(
+  originISO: string,
+  totalDays: number,
+  pxPerDay: number,
+  lang: Lang = 'zh',
+  fmt: DateFormat = 'long',
+  showWeekday = true,
+): HeaderModel {
   const tier = tierForPxPerDay(pxPerDay);
   const u = units(lang);
-  const minorUnit = { day: u.day, week: u.week, month: u.month, quarter: u.quarter, year: u.year }[tier];
-  const majorUnit = tier === 'day' || tier === 'week' ? u.monthMajor : tier === 'year' ? u.decade : u.year;
+  const dayUnit: UnitSpec = showWeekday ? u.day : { ...u.day, sub: undefined };
+  const minorUnit = { day: dayUnit, week: u.week, month: u.month, quarter: u.quarter, year: u.year }[tier];
+  const monthMajor: UnitSpec =
+    fmt === 'iso'
+      ? { ...u.monthMajor, label: (d) => format(d, 'yyyy-MM') }
+      : fmt === 'short'
+        ? { ...u.monthMajor, label: (d) => format(d, 'yy-MM') }
+        : u.monthMajor;
+  const majorUnit = tier === 'day' || tier === 'week' ? monthMajor : tier === 'year' ? u.decade : u.year;
   return {
     tier,
     major: buildSegments(majorUnit, originISO, totalDays, pxPerDay),
     minor: buildSegments(minorUnit, originISO, totalDays, pxPerDay),
     weekends: tier === 'day' || tier === 'week' ? buildWeekends(originISO, totalDays, pxPerDay) : [],
   };
+}
+
+/** 表头高度：日档位隐藏周几时稍矮 */
+export function headerHeight(tier: Tier, showWeekday: boolean): number {
+  return tier === 'day' && !showWeekday ? 44 : 52;
 }

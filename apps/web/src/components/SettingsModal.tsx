@@ -95,6 +95,21 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
               <option value="right">{t('alignRight')}</option>
             </select>
           </label>
+          <div className="srow">
+            <span>{t('showWeekday')}</span>
+            <Switch on={s.showWeekday} onChange={(v) => s.set({ showWeekday: v })} />
+          </div>
+          <label className="srow">
+            <span>{t('dateFormat')}</span>
+            <select
+              value={s.dateFormat}
+              onChange={(e) => s.set({ dateFormat: e.target.value as 'long' | 'iso' | 'short' })}
+            >
+              <option value="long">{t('dateFmtLong')}</option>
+              <option value="iso">{t('dateFmtIso')}</option>
+              <option value="short">{t('dateFmtShort')}</option>
+            </select>
+          </label>
         </div>
       )}
       {tab === 'shortcuts' && (

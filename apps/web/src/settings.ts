@@ -35,6 +35,8 @@ export interface Settings {
   bindings: Record<BindingAction, string>;
   dragSnap: boolean;
   projectNameAlign: 'left' | 'center' | 'right';
+  showWeekday: boolean;
+  dateFormat: 'long' | 'iso' | 'short';
 }
 
 const KEY = 'cinee.settings.v1';
@@ -48,6 +50,8 @@ const DEFAULTS: Settings = {
   bindings: { ...DEFAULT_BINDINGS },
   dragSnap: false,
   projectNameAlign: 'center',
+  showWeekday: true,
+  dateFormat: 'long',
 };
 
 function load(): Settings {
@@ -82,8 +86,8 @@ useSettings.subscribe((s) => {
   clearTimeout(timer);
   timer = setTimeout(() => {
     try {
-      const { lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap, projectNameAlign } = s;
-      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap, projectNameAlign }));
+      const { lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap, projectNameAlign, showWeekday, dateFormat } = s;
+      localStorage.setItem(KEY, JSON.stringify({ lang, theme, rowHeight, showRowLines, sidebarWidth, bindings, dragSnap, projectNameAlign, showWeekday, dateFormat }));
     } catch {
       // 存储失败不影响使用
     }

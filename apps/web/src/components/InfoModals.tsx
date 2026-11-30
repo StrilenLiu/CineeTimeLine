@@ -66,6 +66,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.35.0',
+      date: '2026-12-01',
+      items: [
+        '设置新增时间线显示周几开关（关闭仅日期、表头变矮）',
+        '设置新增日期格式：长格式 / 2026-12 / 26-12',
+        '主页截图更新；README 增加版本/许可/平台等徽章',
+      ],
+    },
+    {
       version: '0.34.0',
       date: '2026-11-30',
       items: [
@@ -390,6 +399,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.35.0',
+      date: '2026-12-01',
+      items: [
+        'Setting: show weekday on timeline (off = dates only, shorter header)',
+        'Setting: date format long / 2026-12 / 26-12',
+        'New homepage screenshots; README badges (version/license/platform)',
+      ],
+    },
     {
       version: '0.34.0',
       date: '2026-11-30',
