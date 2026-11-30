@@ -66,6 +66,15 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
 const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }[]> = {
   zh: [
     {
+      version: '0.34.0',
+      date: '2026-11-30',
+      items: [
+        '磨砂透字一致：后方条文字统一模糊透出；高光不丢失',
+        '桌面导出原生命名弹窗；关闭恢复直接关闭',
+        '植入甘特图/计划表/项目排期等搜索关键词与 GitHub topics',
+      ],
+    },
+    {
       version: '0.33.0',
       date: '2026-11-30',
       items: [
@@ -381,6 +390,15 @@ const CHANGELOG: Record<Lang, { version: string; date: string; items: string[] }
     },
   ],
   en: [
+    {
+      version: '0.34.0',
+      date: '2026-11-30',
+      items: [
+        'Consistent frosted see-through text; highlight preserved',
+        'Native save-as dialog for desktop exports; plain close restored',
+        'Added Gantt/planning search keywords and GitHub topics',
+      ],
+    },
     {
       version: '0.33.0',
       date: '2026-11-30',

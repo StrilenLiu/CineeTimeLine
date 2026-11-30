@@ -4,6 +4,14 @@
 
 作者：StrilenLiu · <vfx@Strilen.com>
 
+## v0.34.0 — 2026-11-30
+
+- 磨砂透字一致性：后方实心/液态条文字统一模糊透出，移除顶层独立文字层；前方条仍排除防变色。
+- 玻璃清晰体逐条 interleaved，被遮挡不再丢失白色高光/边框。
+- 桌面 PDF/PNG/JPG 原生"另存为"命名弹窗；补 fs:allow-write-file 权限。
+- 撤销关闭拦截提示，关闭恢复直接关闭。
+- SEO：README/package keywords/index.html meta 植入甘特图/计划表/项目计划/项目排期/日程表/甘特图导出/美观/简洁等关键词；GitHub topics 同步。
+
 ## v0.33.0 — 2026-11-30
 
 - 修复 mac 桌面导出日志无反应：WKWebView 不支持 blob 锚点下载，改走原生保存对话框。

@@ -1,4 +1,4 @@
-# CineeTimeLine（妙轴）v0.33.0
+# CineeTimeLine（妙轴）v0.34.0
 
 发布日期：2026-11-30
 作者：StrilenLiu · <vfx@Strilen.com>
@@ -6,6 +6,9 @@
 
 ## 本版重点
 
+- 磨砂透字一致性：后方实心/液态条文字统一模糊透出；玻璃高光/边框被遮挡不丢失。
+- 桌面 PDF/PNG/JPG 原生"另存为"命名弹窗；补 fs:allow-write-file；关闭恢复直接关闭。
+- SEO：README / package keywords / index.html meta 植入甘特图、计划表、项目计划、项目排期、日程表、甘特图导出、美观、简洁等关键词；GitHub topics 同步。
 - 修复 mac 桌面导出日志无反应：WKWebView 不支持 blob 锚点下载，改走原生保存对话框。
 - 修复 mac/Windows 桌面导出 PDF/PNG「SVG rasterize failed」：栅格化 data-URL 优先、blob 回退。
 - 修复桌面关闭不提示导出：关闭监听仅注册一次，避免随渲染反复卸载漏触发。
@@ -25,10 +28,10 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `CineeTimeLine-v0.33.0-windows-x64-setup.exe` | Windows x64 安装包 |
-| `CineeTimeLine-v0.33.0-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
-| `CineeTimeLine-v0.33.0-source.zip` | 源码包，ZIP |
-| `CineeTimeLine-v0.33.0-source.tar.gz` | 源码包，tar.gz |
+| `CineeTimeLine-v0.34.0-windows-x64-setup.exe` | Windows x64 安装包 |
+| `CineeTimeLine-v0.34.0-macos-universal.dmg` | macOS Apple Silicon / Intel 通用安装镜像 |
+| `CineeTimeLine-v0.34.0-source.zip` | 源码包，ZIP |
+| `CineeTimeLine-v0.34.0-source.tar.gz` | 源码包，tar.gz |
 | `SHA256SUMS.txt` | 上述资产校验和 |
 
 GitHub 也会自动提供该 tag 的 `Source code (zip)` / `Source code (tar.gz)`。
