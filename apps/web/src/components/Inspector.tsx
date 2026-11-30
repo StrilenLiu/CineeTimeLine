@@ -35,6 +35,26 @@ export default function Inspector() {
   const radiusPct = Math.round(first.radius * 100);
   const sameDuration = !isMixed(taskDurationDays);
 
+  const mixedName = isMixed((x) => x.name);
+  const mixedGroup = isMixed((x) => x.groupId);
+  const mixedStart = isMixed((x) => x.start);
+  const mixedEnd = isMixed((x) => x.end);
+  const mixedColor = isMixed((x) => x.color);
+  const mixedRadius = isMixed((x) => x.radius);
+  const mixedBorderWidth = isMixed((x) => x.borderWidth);
+  const mixedBorderColor = isMixed((x) => x.borderColor);
+  const mixedFill = isMixed((x) => x.fill.type);
+  const mixedDir = isMixed((x) => x.fill.dir);
+  const mixedColor2 = isMixed((x) => x.fill.color2);
+  const mixedOpacity = isMixed((x) => x.opacity);
+
+  const randomize = () => {
+    beginBatch();
+    const pool = [...TASK_COLORS].sort(() => Math.random() - 0.5);
+    ids.forEach((id, i) => updateTasks([id], { color: pool[i % pool.length] }));
+    endBatch(true);
+  };
+
   return (
     <aside className="inspector">
       <h3>
@@ -44,8 +64,8 @@ export default function Inspector() {
       <label className="field">
         <span>{t('name')}</span>
         <input
-          className={m(isMixed((x) => x.name))}
-          value={first.name}
+          className={m(mixedName)}
+          value={mixedName ? '' : first.name}
           {...batch}
           onChange={(e) => patch({ name: e.target.value })}
         />
@@ -53,10 +73,15 @@ export default function Inspector() {
       <label className="field">
         <span>{t('group')}</span>
         <select
-          className={m(isMixed((x) => x.groupId))}
-          value={first.groupId}
-          onChange={(e) => patch({ groupId: e.target.value })}
+          className={m(mixedGroup)}
+          value={mixedGroup ? '' : first.groupId}
+          onChange={(e) => e.target.value && patch({ groupId: e.target.value })}
         >
+          {mixedGroup && (
+            <option value="" disabled>
+              {t('mixedOption')}
+            </option>
+          )}
           {groups.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}
@@ -69,8 +94,8 @@ export default function Inspector() {
           <span>{t('start')}</span>
           <input
             type="date"
-            className={m(isMixed((x) => x.start))}
-            value={first.start}
+            className={m(mixedStart)}
+            value={mixedStart ? '' : first.start}
             {...batch}
             onChange={(e) => e.target.value && patch({ start: e.target.value })}
           />
@@ -79,8 +104,8 @@ export default function Inspector() {
           <span>{t('end')}</span>
           <input
             type="date"
-            className={m(isMixed((x) => x.end))}
-            value={first.end}
+            className={m(mixedEnd)}
+            value={mixedEnd ? '' : first.end}
             {...batch}
             onChange={(e) => e.target.value && patch({ end: e.target.value })}
           />
@@ -93,19 +118,26 @@ export default function Inspector() {
           {TASK_COLORS.map((c) => (
             <button
               key={c}
-              className={'swatch' + (!isMixed((x) => x.color) && first.color === c ? ' active' : '')}
+              className={'swatch' + (!mixedColor && first.color === c ? ' active' : '')}
               style={{ background: c }}
               title={c}
               onClick={() => patch({ color: c })}
             />
           ))}
+          <button className="swatch preset-random" title={t('randomColor')} onClick={randomize}>
+            <Icon name="shuffle" size={12} />
+          </button>
           <input
             type="color"
-            className={m(isMixed((x) => x.color))}
+            className={m(mixedColor)}
             value={first.color}
             title={t('customColor')}
             {...batch}
             onChange={(e) => patch({ color: e.target.value })}
+            onBlur={(e) => {
+              patch({ color: e.currentTarget.value });
+              endBatch(true);
+            }}
           />
         </div>
       </div>
@@ -120,14 +152,18 @@ export default function Inspector() {
             value={radiusPct}
             {...batch}
             onChange={(e) => patch({ radius: Number(e.target.value) / 100 })}
+            onPointerUp={(e) => {
+              patch({ radius: Number(e.currentTarget.value) / 100 });
+              endBatch(true);
+            }}
           />
           <span className="radius-num">
             <input
               type="number"
               min={0}
               max={100}
-              className={m(isMixed((x) => x.radius))}
-              value={radiusPct}
+              className={m(mixedRadius)}
+              value={mixedRadius ? '' : radiusPct}
               {...batch}
               onChange={(e) => {
                 const v = Number(e.target.value);
@@ -160,8 +196,8 @@ export default function Inspector() {
               min={0}
               max={8}
               step={0.5}
-              className={m(isMixed((x) => x.borderWidth))}
-              value={first.borderWidth}
+              className={m(mixedBorderWidth)}
+              value={mixedBorderWidth ? '' : first.borderWidth}
               {...batch}
               onChange={(e) => {
                 const v = Number(e.target.value);
@@ -172,11 +208,15 @@ export default function Inspector() {
           </label>
           <input
             type="color"
-            className={m(isMixed((x) => x.borderColor))}
+            className={m(mixedBorderColor)}
             value={resolveBorderColor(first, theme)}
             title={t('border')}
             {...batch}
             onChange={(e) => patch({ borderColor: e.target.value })}
+            onBlur={(e) => {
+              patch({ borderColor: e.currentTarget.value });
+              endBatch(true);
+            }}
           />
         </div>
         <div className="swatches border-presets">
@@ -205,10 +245,15 @@ export default function Inspector() {
       <div className="field">
         <span>{t('fill')}</span>
         <select
-          className={m(isMixed((x) => x.fill.type))}
-          value={first.fill.type}
-          onChange={(e) => patch({ fill: { ...first.fill, type: e.target.value as FillType } })}
+          className={m(mixedFill)}
+          value={mixedFill ? '' : first.fill.type}
+          onChange={(e) => e.target.value && patch({ fill: { ...first.fill, type: e.target.value as FillType } })}
         >
+          {mixedFill && (
+            <option value="" disabled>
+              {t('mixedOption')}
+            </option>
+          )}
           <option value="solid">{t('fillSolid')}</option>
           <option value="gradient">{t('fillGradient')}</option>
           <option value="frosted">{t('fillFrosted')}</option>
@@ -222,10 +267,15 @@ export default function Inspector() {
               <label className="border-width">
                 {t('gradDir')}
                 <select
-                  className={m(isMixed((x) => x.fill.dir))}
-                  value={first.fill.dir}
-                  onChange={(e) => patch({ fill: { ...first.fill, dir: e.target.value as GradDir } })}
+                  className={m(mixedDir)}
+                  value={mixedDir ? '' : first.fill.dir}
+                  onChange={(e) => e.target.value && patch({ fill: { ...first.fill, dir: e.target.value as GradDir } })}
                 >
+                  {mixedDir && (
+                    <option value="" disabled>
+                      {t('mixedOption')}
+                    </option>
+                  )}
                   <option value="lr">{t('dirLR')}</option>
                   <option value="tb">{t('dirTB')}</option>
                   <option value="d1">{t('dirD1')}</option>
@@ -234,11 +284,15 @@ export default function Inspector() {
               </label>
               <input
                 type="color"
-                className={m(isMixed((x) => x.fill.color2))}
+                className={m(mixedColor2)}
                 value={first.fill.color2}
                 title={t('gradColor2')}
                 {...batch}
                 onChange={(e) => patch({ fill: { ...first.fill, color2: e.target.value } })}
+                onBlur={(e) => {
+                  patch({ fill: { ...first.fill, color2: e.currentTarget.value } });
+                  endBatch(true);
+                }}
               />
             </div>
           </>
@@ -254,14 +308,18 @@ export default function Inspector() {
             value={Math.round(first.opacity * 100)}
             {...batch}
             onChange={(e) => patch({ opacity: Number(e.target.value) / 100 })}
+            onPointerUp={(e) => {
+              patch({ opacity: Number(e.currentTarget.value) / 100 });
+              endBatch(true);
+            }}
           />
           <span className="radius-num">
             <input
               type="number"
               min={5}
               max={100}
-              className={m(isMixed((x) => x.opacity))}
-              value={Math.round(first.opacity * 100)}
+              className={m(mixedOpacity)}
+              value={mixedOpacity ? '' : Math.round(first.opacity * 100)}
               {...batch}
               onChange={(e) => {
                 const v = Number(e.target.value);

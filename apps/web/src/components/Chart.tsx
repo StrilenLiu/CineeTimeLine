@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from '../fill';
+import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode, textOn } from '../fill';
 
 const HANDLE = 8;
 
@@ -380,7 +380,10 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
             r.task.borderWidth > 0
               ? `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="none" stroke="${resolveBorderColor(r.task, theme)}" stroke-width="${r.task.borderWidth}"/>`
               : '';
-          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${outline}`;
+          const inside = w >= 90;
+          const tx = inside ? x + 10 : x + w + 8;
+          const tfill = inside ? textOn(r.task.color) : 'var(--text-soft)';
+          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${outline}<text x="${tx}" y="${y + barH / 2}" dominant-baseline="central" font-size="12" fill="${tfill}">${label}</text>`;
         }
         return glassTint(r.task, { x, y, w, h: barH }, theme) + body;
       })

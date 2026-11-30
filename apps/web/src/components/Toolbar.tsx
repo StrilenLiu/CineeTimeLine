@@ -11,7 +11,6 @@ import { exportFileName } from '../filename';
 import { isTauri, openTextFile, saveTextFile } from '../desktop';
 import { log } from '../logger';
 import { Icon } from './Icon';
-import Logo from './Logo';
 import { Modal, Switch } from './Modal';
 
 export type ModalKind = 'settings' | 'help' | 'changelog';
@@ -176,13 +175,21 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
     }
   };
 
+  const onClear = () => {
+    if (window.confirm(t('confirmClearSave'))) {
+      exportJSON(useStore.getState().project);
+      useStore.getState().resetProject();
+    }
+  };
+
   return (
     <>
     <header className="toolbar">
       <div className="brand">
-        <Logo size={26} />
-        <span className="app-name">{lang === 'zh' ? 'CineeTimeLine 妙轴' : 'CineeTimeLine'}</span>
-        <span className="version">v{__APP_VERSION__}</span>
+        <span className="app-name">
+          Cinee<span className="tl">TimeLine</span>
+          {lang === 'zh' ? ' 妙轴' : ''}
+        </span>
       </div>
       <div className="actions">
         <button className="tbtn" disabled={!canUndo} title={t('undo')} onClick={undo}>
@@ -264,6 +271,9 @@ export default function Toolbar({ scrollRef, onOpen }: Props) {
           }}
         />
         <span className="sep" />
+        <button className="tbtn" title={t('clear')} onClick={onClear}>
+          <Icon name="trash" /> {t('clear')}
+        </button>
         <button className="tbtn" title={t('help')} onClick={() => onOpen('help')}>
           <Icon name="help" />
         </button>

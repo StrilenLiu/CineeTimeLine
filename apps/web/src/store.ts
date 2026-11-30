@@ -97,6 +97,7 @@ interface State {
   beginBatch: () => void;
   endBatch: (commit?: boolean) => void;
   replaceProject: (p: Project) => void;
+  resetProject: () => void;
 }
 
 const initialProject = loadProject();
@@ -327,6 +328,12 @@ export const useStore = create<State>()((set, get) => {
     replaceProject: (p) => {
       set({ project: p, selectedIds: [], originISO: originOf(p), past: [], future: [] });
       log(`导入项目「${p.name}」（${p.tasks.length} 个任务）`);
+    },
+
+    resetProject: () => {
+      const p: Project = { id: crypto.randomUUID(), name: '默认项目', groups: [], tasks: [] };
+      set({ project: p, selectedIds: [], originISO: originOf(p), past: [], future: [] });
+      log('清空重置项目');
     },
   };
 });

@@ -13,7 +13,8 @@ export type IconName =
   | 'history'
   | 'gear'
   | 'x'
-  | 'trash';
+  | 'trash'
+  | 'shuffle';
 
 const PATHS: Record<IconName, ReactNode> = {
   undo: (
@@ -80,6 +81,15 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  shuffle: (
+    <>
+      <path d="M16 3h5v5" />
+      <path d="M4 20 21 3" />
+      <path d="M21 16v5h-5" />
+      <path d="m15 15 6 6" />
+      <path d="M4 4l5 5" />
+    </>
+  ),
   trash: (
     <>
       <path d="M3 6h18" />

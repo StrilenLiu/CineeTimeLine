@@ -3,7 +3,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDur
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from './fill';
+import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode, textOn } from './fill';
 import { log } from './logger';
 import { exportFileName } from './filename';
 import { saveBinaryFile } from './desktop';
@@ -134,7 +134,10 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
             r.task.borderWidth > 0
               ? `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="none" stroke="${resolveBorderColor(r.task, o.theme)}" stroke-width="${r.task.borderWidth}"/>`
               : '';
-          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${outline}`;
+          const inside = w >= 90;
+          const tx = inside ? x + 10 : x + w + 8;
+          const tfill = inside ? textOn(r.task.color) : p.softText;
+          return `<rect x="${x}" y="${y}" width="${w}" height="${barH}" rx="${rx}" fill="${r.task.color}" fill-opacity="${0.6 * r.task.opacity}"/>${outline}<text x="${tx}" y="${y + barH / 2}" dominant-baseline="central" font-size="12" fill="${tfill}">${esc(label)}</text>`;
         }
         return glassTint(r.task, { x, y, w, h: barH }, o.theme) + body;
       })

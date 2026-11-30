@@ -66,10 +66,12 @@ export function barDefs(t: Task): string {
   }
   if (f.type === 'liquid') {
     return (
-      `<linearGradient id="lgr-${t.id}" x1="0" y1="0" x2="0" y2="1">` +
-      `<stop offset="0" stop-color="#fff" stop-opacity="0.95"/>` +
-      `<stop offset="0.5" stop-color="${lighten(t.color, 0.6)}" stop-opacity="0.4"/>` +
-      `<stop offset="1" stop-color="#fff" stop-opacity="0.85"/>` +
+      `<linearGradient id="lgr-${t.id}" x1="0" y1="0" x2="0.35" y2="1">` +
+      `<stop offset="0" stop-color="#fff" stop-opacity="0.9"/>` +
+      `<stop offset="0.22" stop-color="#fff" stop-opacity="0.28"/>` +
+      `<stop offset="0.5" stop-color="${lighten(t.color, 0.6)}" stop-opacity="0.14"/>` +
+      `<stop offset="0.78" stop-color="#fff" stop-opacity="0.1"/>` +
+      `<stop offset="1" stop-color="#fff" stop-opacity="0.55"/>` +
       `</linearGradient>` +
       `<linearGradient id="lgs-${t.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.4"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.05"/><stop offset="1" stop-color="#fff" stop-opacity="0.22"/></linearGradient>`
     );
@@ -143,7 +145,7 @@ export function barBody(
     parts.push(`<rect ${base} fill="url(#lgs-${t.id})"/>`);
     parts.push(`<rect ${base} fill="none" stroke="url(#lgr-${t.id})" stroke-width="1"/>`);
     parts.push(
-      `<rect x="${g.x + 1}" y="${g.y + 1}" width="${Math.max(0, g.w - 2)}" height="${Math.max(0, g.h - 2)}" rx="${Math.max(0, rx - 1)}" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="0.6"/>`,
+      `<rect x="${g.x + 1}" y="${g.y + 1}" width="${Math.max(0, g.w - 2)}" height="${Math.max(0, g.h - 2)}" rx="${Math.max(0, rx - 1)}" fill="none" stroke="#fff" stroke-opacity="0.1" stroke-width="0.6"/>`,
     );
   } else {
     parts.push(`<rect ${base} fill="${t.color}" fill-opacity="${op}"${border}/>`);
