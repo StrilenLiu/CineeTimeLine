@@ -3,7 +3,7 @@ import { addDaysISO, buildHeader, dateToX, diffDays, resolveBorderColor, taskDur
 import type { Lang, Project } from '@cinee/core';
 import { barHeight, bodyHeight, buildRows } from './rows';
 import type { Row } from './rows';
-import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode, textOn } from './fill';
+import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from './fill';
 import { log } from './logger';
 import { exportFileName } from './filename';
 import { saveBinaryFile } from './desktop';
@@ -112,10 +112,6 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
   );
   // 背景副本只含位于当前条之后（下方）的条，避免前方条颜色/文字渗入
   const bodiesExcept = (exceptId: string) => {
-    const exceptFrosted = rows.some(
-      (r) => r.type === 'task' && r.task.id === exceptId && r.task.fill.type === 'frosted',
-    );
-    if (exceptFrosted) return '';
     const ei = glassOrder.get(exceptId) ?? Number.MAX_SAFE_INTEGER;
     return rows
       .filter(
@@ -220,7 +216,7 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
         `<g transform="${tf}" clip-path="url(#frv-${r.task.id})" filter="url(#frlens-${r.task.id})">${baseBg}${bgFills.join('')}${bgLines.join('')}${bodiesExcept(r.task.id)}${frTint}</g>`,
       );
       parts.push(
-        `<g transform="${tf}">${barBody(r.task, { x, y, w, h: barH }, fitText(r.task.name, w >= 90 ? w - 20 : 200, 12), w >= 90, p.softText, o.theme, true)}</g>`,
+        `<g transform="${tf}">${barBody(r.task, { x, y, w, h: barH }, fitText(r.task.name, w >= 90 ? w - 20 : 200, 12), w >= 90, p.softText, o.theme)}</g>`,
       );
       continue;
     }
@@ -234,25 +230,9 @@ export function buildExportSVG(project: Project, o: ExportOpts): { svg: string; 
     );
     parts.push(`<g transform="${tf}">${tint}</g>`);
     parts.push(
-      `<g transform="${tf}">${barBody(r.task, { x, y, w, h: barH }, fitText(r.task.name, w >= 90 ? w - 20 : 200, 12), w >= 90, p.softText, o.theme, true)}</g>`,
+      `<g transform="${tf}">${barBody(r.task, { x, y, w, h: barH }, fitText(r.task.name, w >= 90 ? w - 20 : 200, 12), w >= 90, p.softText, o.theme)}</g>`,
     );
   }
-  // 玻璃条文字独立层：始终绘制，避免因遮挡跳过清晰体而丢字
-  parts.push(
-    `<g transform="${tf}">${holeRows
-      .map((r) => {
-        const x = dateToX(r.task.start, origin, o.pxPerDay);
-        const w = taskDurationDays(r.task) * o.pxPerDay;
-        const y = r.y + (r.h - barH) / 2;
-        const inside = w >= 90;
-        const label = fitText(r.task.name, inside ? w - 20 : 200, 12);
-        const tx = inside ? x + 10 : x + w + 8;
-        const fill = inside ? textOn(r.task.color) : p.softText;
-        return `<text x="${tx}" y="${y + barH / 2}" dominant-baseline="central" font-size="12" fill="${fill}">${esc(label)}</text>`;
-      })
-      .join('')}</g>`,
-  );
-
   // 表头
   const head: string[] = [];
   head.push(`<rect x="0" y="0" width="${chartW}" height="${headerH}" fill="${p.bg}"/>`);

@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { log } from '../logger';
 import { barHeight, rowAtY } from '../rows';
 import type { Row } from '../rows';
-import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode, textOn } from '../fill';
+import { barBody, barDefs, lensFilterDef, glassTint, glassBlendMode } from '../fill';
 
 const HANDLE = 8;
 
@@ -358,11 +358,6 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
   const glassOrder = new Map(drawRows.map((r, i) => [r.task.id, i] as [string, number]));
   // 背景副本只包含"位于当前条之后（下方）"的条，避免前方条的颜色/文字渗进当前条
   const bodiesExcept = (exceptId: string) => {
-    // 磨砂背景只含网格/底纹，不含任务条 → 颜色恒定，不随其它条拖拽变色
-    const exceptFrosted = rows.some(
-      (r) => r.type === 'task' && r.task.id === exceptId && r.task.fill.type === 'frosted',
-    );
-    if (exceptFrosted) return '';
     const ei = glassOrder.get(exceptId) ?? Number.MAX_SAFE_INTEGER;
     return rows
       .filter(
@@ -556,7 +551,7 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
                   )}
                 </g>
               </g>
-              {renderBar(r, true)}
+              {renderBar(r)}
             </Fragment>
           );
         }
@@ -577,29 +572,8 @@ export default function Chart({ rows, header, width, height, scrollRef, spaceHel
               </g>
               {tint}
             </g>
-            {renderBar(r, true)}
+            {renderBar(r)}
           </Fragment>
-        );
-      })}
-      {holeRows.map((r) => {
-        const off = freeOff(r.task.id, r.y, r.h);
-        const x = dateToX(r.task.start, originISO, pxPerDay) + off.dx;
-        const w = taskDurationDays(r.task) * pxPerDay;
-        const y = r.y + (r.h - barH) / 2 + off.dy;
-        const inside = w >= 90;
-        const label = r.task.name.length > 24 ? r.task.name.slice(0, 23) + '…' : r.task.name;
-        return (
-          <text
-            key={'gt' + r.task.id}
-            x={inside ? x + 10 : x + w + 8}
-            y={y + barH / 2}
-            dominantBaseline="central"
-            fontSize={12}
-            fill={inside ? textOn(r.task.color) : 'var(--text-soft)'}
-            pointerEvents="none"
-          >
-            {label}
-          </text>
         );
       })}
       {marquee && (
